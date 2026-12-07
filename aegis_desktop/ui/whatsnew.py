@@ -33,7 +33,10 @@ CHANGES: dict[str, list] = {
         Note("added", "رمزنگاری قوی‌تر با Argon2id",
              "کلید حالا با Argon2id ساخته می‌شود (۶۴ مگابایت حافظه، ۳ دور). این روش حافظه‌سخت است، پس حدس‌زدن رمز حتی با کارت گرافیک هم گران و کند می‌ماند."),
         Note("improved", "ارتقای بی‌صدای ولت",
-             "ولت فعلی‌ات در همین اولین باز شدن خودکار ارتقا یافت: همان داده و همان کلید داده، فقط پوشش کلید تازه شد. پشتیبان‌ها هم همراهش ارتقا یافتند."),
+             "ولت فعلی‌ات در همین اولین باز شدن خودکار ارتقا یافت: همان داده و همان کلید داده، فقط پوشش کلید تازه شد. پشتیبان‌ها هم همراهش ارتقا یافتند، "
+             "جز یک پشتیبان سنجاق‌شده («پیش از ارتقای رمزنگاری») که نسخه‌های قدیمی هنوز بازش می‌کنند."),
+        Note("fixed", "منوی ستون کانبان",
+             "باز کردن منوی سقف کارِ یک ستون کانبان دیگر خطا نمی‌دهد."),
         Note("added", "تغییر تم با موج رنگی",
              "تم تازه از همان جایی که انتخابش کردی به شکل دایره باز می‌شود و لبه‌اش موجی از خانه‌های رنگی شبکهٔ برند است. با «کاهش حرکت» خاموش می‌شود.", "themes"),
         Note("improved", "گواهی ولت و صفحهٔ اعتماد",
@@ -55,8 +58,8 @@ CHANGES: dict[str, list] = {
              "themes"),
         Note("added", "نوار کناری شیشه‌ای و نشان تازه",
              "نوار کناری حالا یک سطح شناور است. نشان برنامه «قله» شد و نوشتهٔ AEGIS با فونت Inter."),
-        Note("added", "شش تم",
-             "سه تم تیره (Noir، Midnight، Sage Forest) و سه تم روشن (Porcelain، Ivory، Navy Snow). تم قدیمی‌ات خودکار به نزدیک‌ترین تم تازه می‌رود.",
+        Note("added", "پنج تم",
+             "دو تم تیره (Noir، Midnight) و سه تم روشن (Porcelain، Ivory، Navy Snow). تم قدیمی‌ات خودکار به نزدیک‌ترین تم تازه می‌رود.",
              "themes"),
         Note("added", "نقشهٔ راه اهداف، تایم‌لاین امروز و کانبان تازه",
              "اهداف نمای نقشهٔ راه دارند، صفحهٔ امروز یک خط زمانی از روزت، و کانبان کشیدن و رها کردن روان با سقف کار در حال انجام."),
@@ -245,6 +248,24 @@ def entries_for(version: str) -> list[Note]:
     return out
 
 
+def entries_since(seen: str | None, version: str) -> tuple[list[Note], str | None]:
+    """Everything new for someone who last saw ``seen``: the entries of every version after it, up to ``version``, newest
+    first (a jump from 2.11 straight to 3.2 also shows 3.0 and 3.1). Returns (entries, the oldest version included,
+    or None when it is only ``version`` itself)."""
+    from ..core.updates import parse_version
+    cur, old = parse_version(version), parse_version(seen or "")
+    if cur is None or old is None or old >= cur:
+        return entries_for(version), None
+    vs = sorted((v for v in CHANGES if (pv := parse_version(v)) is not None and old < pv <= cur),
+                key=parse_version, reverse=True)
+    if len(vs) <= 1:
+        return entries_for(version), None
+    out: list[Note] = []
+    for v in vs:
+        out.extend(entries_for(v))
+    return out, vs[-1]
+
+
 def notes_for(version: str) -> list[str]:
     """The entries as plain lines (title — detail), for callers that only need text."""
     return [e.title if not e.detail else f"{e.title}: {e.detail}" for e in entries_for(version)]
@@ -404,7 +425,7 @@ class _Row(QFrame):
 class WhatsNew(MotionDialog):
     MAX_H = 700
 
-    def __init__(self, win, version: str = __version__):
+    def __init__(self, win, version: str = __version__, since: str | None = None):
         super().__init__(win)
         self.win, self.version = win, version
         self._pending: str | None = None
@@ -414,12 +435,16 @@ class WhatsNew(MotionDialog):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(26, 24, 26, 20)
         lay.setSpacing(8)
-        entries = entries_for(version)
+        if since is None and version == __version__:
+            since = (getattr(win, "prefs", None) or {}).get("seen_version")
+        entries, self.oldest = entries_since(since, version)
+        self.entries = entries
         counts = [(k, name, sum(1 for e in entries if e.kind == k)) for k, name in KINDS]
         counts = [c for c in counts if c[2]]
         self.hero = _Hero(version, counts)
         lay.addWidget(self.hero)
-        self.sub = label("چه چیزی اضافه شد، چه چیزی بهتر شد و چه چیزی درست شد - و از کجا می‌شود دیدش.", "Muted", True)
+        lead = (f"همهٔ تغییرها از نسخهٔ {fa(self.oldest)} تا امروز: " if self.oldest else "")
+        self.sub = label(lead + "چه چیزی اضافه شد، چه چیزی بهتر شد و چه چیزی درست شد - و از کجا می‌شود دیدش.", "Muted", True)
         lay.addWidget(self.sub)
         lay.addSpacing(4)
         self.scroll = QScrollArea()

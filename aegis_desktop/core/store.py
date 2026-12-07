@@ -49,7 +49,7 @@ def _with_key(dst: dict, key: dict) -> dict:
 BACKUP_REASONS = {"auto": "خودکار", "unlock": "هنگام باز کردن", "exit": "هنگام بستن", "manual": "دستی",
                   "rekey": "پیش از تغییر رمز", "before-import": "پیش از وارد کردن", "before-merge": "پیش از ادغام",
                   "before-restore": "پیش از بازگردانی", "restored": "بازگردانی‌شده",
-                  "uninstall": "پیش از حذف برنامه"}
+                  "uninstall": "پیش از حذف برنامه", "before-kdf-upgrade": "پیش از ارتقای رمزنگاری (نسخه‌های قدیمی بازش می‌کنند)"}
 
 
 BACKUP_UNREACHABLE = "پوشه‌ی پشتیبان در دسترس نیست."
@@ -464,6 +464,7 @@ class VaultStore:
         """First unlock after 3.2: re-wrap the data key with Argon2id. Only the envelope changes (same data key, same
         ciphertext), backups that share the data key get the same envelope. Never blocks unlocking: on any failure
         the vault stays on its old, still valid envelope and the upgrade is tried again next time."""
+        legacy = self._legacy_backup()
         try:
             meta = crypto.rewrap(bytes(self._dek), password)
             with self._transaction():
@@ -473,10 +474,24 @@ class VaultStore:
             log.warning("KDF upgrade postponed: %s", type(exc).__name__)
             return False
         try:
-            self._rewrap_backups()
+            self._rewrap_backups(skip=(legacy,) if legacy else ())
         except (OSError, VaultError) as exc:
             log.warning("backups not re-wrapped after KDF upgrade: %s", type(exc).__name__)
         return True
+
+    def _legacy_backup(self) -> Path | None:
+        """A pinned copy of the vault exactly as the older version left it (PBKDF2), taken once before the Argon2id
+        upgrade: whoever goes back to an older Aegis still has a file it can open. Left out of the upgrade's re-wrap;
+        a later password change does re-key it, so an old password never keeps working anywhere."""
+        try:
+            for b in self.list_backups():
+                if "-before-kdf-upgrade" in b.stem and b.stem.endswith("-keep"):
+                    return b                                    # an earlier, postponed upgrade already took it
+            p = self.snapshot("before-kdf-upgrade")
+            return self.set_pinned(p, True) if p is not None else None
+        except (OSError, VaultError) as exc:
+            log.warning("pre-upgrade backup not taken: %s", type(exc).__name__)
+            return None
 
     @_locked
     def unlock_with_recovery(self, recovery_key: str, new_password: str) -> None:
@@ -785,7 +800,7 @@ class VaultStore:
             os.replace(path, dst)
         return dst
 
-    def _rewrap_backups(self, old_dek: bytes | None = None) -> int:
+    def _rewrap_backups(self, old_dek: bytes | None = None, skip=()) -> int:
         """After a password / recovery change, bring every backup that shares our data key up to date so an OLD
         (possibly leaked) password or recovery key can no longer open old backups. With ``old_dek`` the data key
         itself was rotated: each backup is decrypted with the old key and encrypted again with the current one.
@@ -793,6 +808,8 @@ class VaultStore:
         raw = self._load_raw()
         n = 0
         for p in self.list_backups():
+            if p in skip:
+                continue
             try:
                 st = p.stat()
                 b = _read_bundle(p)

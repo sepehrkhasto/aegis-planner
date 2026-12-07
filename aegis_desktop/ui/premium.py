@@ -20,7 +20,6 @@ from ..core import jalali
 from . import icons, micro
 from .semantic import goal_color  # noqa: E402
 from .anim import MOTION, Ticker, mark_progress, marker_color, span_x, sweep_rect
-from .charts import CHART
 from .fx_widgets import _Anim, _fpal
 from .theme import AL_R, rr
 
@@ -2090,7 +2089,7 @@ def pmenu(parent: QWidget, pal: dict, entries) -> "QMenu":
             continue
         icon, text, slot, danger = ent
         col = pal["danger"] if danger else pal["muted"]
-        act = m.addAction(icons.icon(icon, col, 16), text)
+        act = m.addAction(icons.icon(icon, col, 16), text) if icon else m.addAction(text)   # "" = no glyph (e.g. unchecked)
         act.triggered.connect(lambda _=False, s=slot: s())
     return m
 

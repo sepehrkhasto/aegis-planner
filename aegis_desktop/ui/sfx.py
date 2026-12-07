@@ -115,8 +115,6 @@ def _env(i: int, n: int, a: float, r: float) -> float:
 
 
 def build_film() -> bytes:
-    import random
-    rnd = random.Random(11)
     n = int(RATE * FILM_SECONDS)
     buf = [0.0] * n
     tau = 2 * math.pi

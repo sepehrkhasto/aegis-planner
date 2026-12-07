@@ -233,7 +233,6 @@ class BorderGlow(QFrame):
         p.drawRoundedRect(r, rad, rad)
         p.setPen(QPen(QColor(255, 255, 255, 40 if dark else 150), 1))          # the 1 px light on the top edge
         p.drawLine(QPointF(r.left() + rad, r.top() + 0.5), QPointF(r.right() - rad, r.top() + 0.5))
-        from . import brand
         from PyQt6.QtGui import QPainterPath
         clip = QPainterPath()
         clip.addRoundedRect(r, min(self.radius, _rad(self.radius * 0.9)), min(self.radius, _rad(self.radius * 0.9)))

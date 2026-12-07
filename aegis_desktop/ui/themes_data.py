@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Aegis themes - the whole colour system. Each theme is a complete palette (there is no separate dark/light switch).
 
-Six themes (Phase 06, down from sixteen): three brand themes written by hand - ``noir`` (Aegis Noir, the default: deep cool
+Five themes (Phase 06 cut sixteen to six; 3.2 retired Sage Forest): three brand themes written by hand - ``noir`` (Aegis Noir, the default: deep cool
 near-black, neutral text, ONE restrained accent, brushed platinum), ``ivory`` (عاج, warm paper) and ``aegis-light`` (چینی,
-porcelain) - and three from curated four-colour palettes (``midnight``, ``sage-forest``, ``navy-snow``): ``_make`` builds a complete theme from the four swatches and then *enforces* contrast
+porcelain) - and two from curated four-colour palettes (``midnight``, ``navy-snow``): ``_make`` builds a complete theme from the four swatches and then *enforces* contrast
 (text on every surface, muted text, the ink on the accent, accent used as text) so no palette can ship unreadable.
 ``mode`` tells the app which PALETTES slot ("dark" | "light") the theme fills.
 Palette keys: bg page · panel surface · panel2 elevated surface · line border · text/muted · accent (+ink on it, acc_text
@@ -96,7 +96,6 @@ THEMES = {
                  accent="#25262b", accent2="#3a3c44", ink="#ffffff", hi="#55586a", danger="#c23a48", warn="#946a0c",
                  ok="#1a7d51", soft="#e9eaee", acc_text="#25262b", edge="#dfe1e6")),
     "midnight": _make("Midnight Blue", "نیمه‌شب", "", "dark", "#061a33", "#0A2647", "#144272", "#2C74B3", "#8fc1f2", "#a9d0f7"),
-    "sage-forest": _make("Sage Forest", "جنگل مریم‌گلی", "", "dark", "#1a2118", "#273022", "#40513B", "#9DC08B", "#EDF1D6", "#EDF1D6"),
     "navy-snow": _make("Navy Snow", "برف و سرمه‌ای", "", "light", "#F9F7F7", "#ffffff", "#DBE2EF", "#3F72AF", "#112D4E", "#3F72AF"),
 }
 
@@ -121,10 +120,11 @@ def _complete(pal: dict) -> dict:
 for _t in THEMES.values():
     _complete(_t["pal"])
 
-ORDER = ["noir", "midnight", "sage-forest", "aegis-light", "ivory", "navy-snow"]      # six themes (Phase 06): three dark, three light
+ORDER = ["noir", "midnight", "aegis-light", "ivory", "navy-snow"]      # five themes: two dark, three light (Sage Forest retired in 3.2)
 # themes retired in Phase 06 -> the closest one that stays (a saved preference moves over by itself)
-RETIRED = {"deep-sea": "midnight", "coffee": "noir", "teal-night": "sage-forest", "slate": "midnight", "sunset": "noir",
-           "ocean": "midnight", "mist": "ivory", "blush-dusk": "aegis-light", "aqua": "navy-snow", "sage-linen": "ivory"}
+RETIRED = {"deep-sea": "midnight", "coffee": "noir", "teal-night": "midnight", "slate": "midnight", "sunset": "noir",
+           "ocean": "midnight", "mist": "ivory", "blush-dusk": "aegis-light", "aqua": "navy-snow", "sage-linen": "ivory",
+           "sage-forest": "noir"}                                    # 3.2: the green theme was removed
 DOTS = ["noir", "ivory", "aegis-light"]  # the sidebar capsule: one quiet row; Settings shows every theme
 assert all(k in THEMES and not THEMES[k].get("hidden") for k in DOTS) and set(ORDER) == set(THEMES)
 LIGHT = [k for k in ORDER if THEMES[k]["mode"] == "light"]        # Settings lists themes in two groups: dark, light

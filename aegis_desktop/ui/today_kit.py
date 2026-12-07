@@ -12,9 +12,7 @@ from PyQt6.QtCore import QPointF, QRectF, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPainterPath, QPen, QRadialGradient
 from PyQt6.QtWidgets import QAbstractButton, QFrame, QScrollArea, QSizePolicy, QWidget
 
-from ..core import logic
 from ..core.jalali import fa
-from . import icons
 from .fx_widgets import _fpal
 from .premium import alpha
 from .semantic import color_for
