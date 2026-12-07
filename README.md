@@ -57,7 +57,7 @@ This warning does **not** mean the file is malicious; it means “unknown publis
 - **Check the SHA‑256 hash.** Every release publishes the hash of each file in `SHA256SUMS.txt` and in the release notes. In PowerShell:
 
   ```powershell
-  Get-FileHash .\AegisPlanner-Setup-2.11.10.exe -Algorithm SHA256
+  Get-FileHash .\AegisPlanner-Setup-3.1.0.exe -Algorithm SHA256
   ```
 
   The printed hash must be identical to the one on the release page. If it differs, do not run the file.

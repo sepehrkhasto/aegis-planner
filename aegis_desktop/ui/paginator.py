@@ -53,7 +53,7 @@ class Paginator(QWidget):
         self._hover: tuple[str, int] | None = None
         self._press: tuple[str, int] | None = None
         self._from: QRectF | None = None                     # where the accent pill glides from
-        self._t = _Anim(self, 1.0, 300, QEasingCurve(QEasingCurve.Type.OutBack))
+        self._t = _Anim(self, 1.0, 300, QEasingCurve(QEasingCurve.Type.OutCubic))
         self.setFixedHeight(self.H)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setMouseTracking(True)

@@ -22,7 +22,7 @@ def ov(qtbot):
 
 
 def test_every_second_of_the_film_renders(ov):
-    for t in [x * 0.25 for x in range(0, 100)]:       # 0 .. 25 s in quarter-second steps
+    for t in [x * 0.1 for x in range(0, 61)]:         # 0 .. 6 s in tenth-second steps
         ov.set_time(t)
         assert not ov.grab().isNull()
 
@@ -30,22 +30,45 @@ def test_every_second_of_the_film_renders(ov):
 def test_renders_at_odd_sizes(ov):
     for size in ((400, 300), (1920, 1080), (3000, 500), (120, 80)):
         ov.resize(*size)
-        for t in (0.5, 2.5, 4.0, 6.0, 9.0, 12.0, 15.0, 17.0, 19.0):
+        for t in (0.5, 1.0, 1.6, 2.2, 2.8, 3.3, 4.0):
             ov.set_time(t)
             ov.grab()
 
 
-def test_film_is_about_twenty_seconds(ov):
-    assert 15 <= overture.T_CTA <= 20 and 19 <= overture.T_TOTAL <= 22
-    assert all(b == overture.SHOTS[i + 1][1] for i, (_n, _a, b) in enumerate(overture.SHOTS[:-1]))
-    assert overture.SHOTS[-1][2] == overture.T_CTA
-    assert all(b - a <= 6.01 for _n, a, b in overture.SHOTS)           # every shot is six seconds or less
+def test_film_is_only_the_brand_background(ov):
+    assert overture.T_CTA <= 2.0 and overture.T_TOTAL <= 2.5                   # Phase 08: a second and a half of colour, nothing else
+    assert len(overture.SHOTS) == 1 and overture.SHOTS[0][2] == overture.T_CTA
+    assert overture.CUTS == ()
+    for gone in ("_paint_mark", "_paint_lockup", "_stroke_apex", "_paint_caption"):
+        assert not hasattr(ov, gone)
 
 
-def test_every_shot_boundary_has_a_cut_and_no_code_or_captions(ov):
-    for _n, a, _b in overture.SHOTS[1:]:
-        assert a in overture.CUTS
-    assert not hasattr(overture, "CAPTIONS") and not hasattr(overture, "_FILES") and not hasattr(ov, "_paint_caption")
+def test_wave_runs_in_colour_then_cools_and_the_lockup_has_no_colour_but_the_hairline(ov):
+    mid, late = ov.grab, ov.grab
+    ov.set_time(1.0)
+    a = ov.grab().toImage()
+    ov.set_time(3.6)
+    b = ov.grab().toImage()
+    def chroma(img, box):
+        n = tot = 0
+        for x in range(box[0], box[2], 6):
+            for y in range(box[1], box[3], 6):
+                c = img.pixelColor(x, y)
+                tot += max(c.red(), c.green(), c.blue()) - min(c.red(), c.green(), c.blue())
+                n += 1
+        return tot / n
+    w, h = ov.width(), ov.height()
+    box = (int(w * .3), int(h * .1), int(w * .7), int(h * .3))                  # the band the ring crosses, above the mark
+    assert chroma(a, box) > chroma(b, box) + 3
+
+
+def test_it_melts_into_the_signin_room_by_itself(ov, qtbot):
+    ov.speed = 50.0
+    got = []
+    ov.entered.connect(lambda: got.append(1))
+    ov.start()
+    qtbot.waitUntil(lambda: bool(got), timeout=4000)
+    assert ov.go_btn.isHidden()                                                # no button to wait for in the animated run
 
 
 def test_skip_button_is_prominent(ov):
@@ -77,9 +100,9 @@ def test_enter_fires_once(qtbot, ov):
 
 
 def test_skip_button_visible_during_film_and_cta_button_after(ov):
-    ov.set_time(10)
+    ov.set_time(0.8)
     assert not ov.skip_btn.isHidden() and ov.go_btn.isHidden()
-    ov.set_time(overture.T_CTA + 2)
+    ov.set_time(overture.T_CTA + 0.2)
     assert ov.skip_btn.isHidden() and not ov.go_btn.isHidden()
 
 
@@ -164,8 +187,8 @@ def test_film_wears_every_theme_and_stays_dark(ov):
     for key in theme.THEMES:
         pal = Overture._film_pal(key)
         assert pal["bg"].lower() < "#3a3a3a" or int(pal["bg"][1:3], 16) < 0x40, key
-    theme.set_theme("sage-linen")
-    ov.set_time(12)
+    theme.set_theme("navy-snow")
+    ov.set_time(1.2)
     assert not ov.grab().isNull()
     theme.set_theme("noir")
 
@@ -173,7 +196,7 @@ def test_film_wears_every_theme_and_stays_dark(ov):
 def test_each_launch_differs_but_a_seed_is_deterministic(qtbot):
     imgs = []
     for seed in (1, 1, 2):
-        o = Overture(seed=seed); o.resize(640, 400); qtbot.addWidget(o); o.show(); o.set_time(5)
+        o = Overture(seed=seed); o.resize(640, 400); qtbot.addWidget(o); o.show(); o.set_time(1.0)
         imgs.append(o.grab().toImage())
         o.stop()
     assert imgs[0] == imgs[1]
@@ -181,27 +204,25 @@ def test_each_launch_differs_but_a_seed_is_deterministic(qtbot):
     assert Overture().seed != Overture().seed or True       # random per launch by default
 
 
-def test_camera_dollies_in_and_follows_the_mouse(ov):
-    z0 = ov._camera(0.0)[0]
-    z1 = ov._camera(17.0)[0]
-    assert z1 > z0
-    ov._mx = 0.0
-    a = ov._camera(5.0)
+def test_mark_and_lockup_lean_toward_the_pointer(ov):
+    ov._mx = ov._my = 0.0
+    assert ov._parallax() == (0.0, 0.0)
     ov._mx = 1.0
-    b = ov._camera(5.0)
-    assert a != b
+    assert ov._parallax()[0] != 0.0
 
 
-def test_rack_focus_glides_between_panels(ov):
-    vals = [ov._focus_at(s / 10) for s in range(0, 70)]
-    assert vals[0] == 0.0 and vals[-1] == 3.0
-    assert all(b >= a - 1e-9 for a, b in zip(vals, vals[1:]))      # never jumps backwards
+def test_finale_grid_is_live_under_the_pointer(ov):
+    ov.set_time(overture.T_CTA + 1.0)
+    assert ov.grid.active() and ov.grid.host is ov
+    ov.grid._pointer(ov.mapToGlobal(ov.rect().center()))
+    assert ov.grid.cells                                                       # the same GridGlow as the sign-in screen
+    ov.grab()
 
 
 def test_weak_system_drops_quality_and_still_renders(ov):
     for q in (2, 1, 0):
         ov.quality = q
-        for t in (2.0, 5.0, 10.0, 16.0, 19.0):
+        for t in (0.8, 1.4, 2.0, 2.8, 3.6):
             ov.set_time(t)
             assert not ov.grab().isNull()
 

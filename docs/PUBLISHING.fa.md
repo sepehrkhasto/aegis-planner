@@ -35,7 +35,7 @@ git config --global user.email "12345+YOUR_USERNAME@users.noreply.github.com"
 
 آپلود از طریق وب‌سایت برای این پروژه مناسب نیست (محدودیت ۱۰۰ فایل در هر بار)؛ از Git استفاده کن.
 
-۱. زیپ `aegis-planner-2.11.10-github.zip` را **Extract All** کن. پوشهٔ بیرون‌آمده را باز کن (جایی که `README.md` و `LICENSE` هست).
+۱. زیپ `aegis-planner-3.1.0-github.zip` را **Extract All** کن. پوشهٔ بیرون‌آمده را باز کن (جایی که `README.md` و `LICENSE` هست).
 ۲. داخل آن پوشه Git Bash را باز کن و آدرس مخزن را در فایل‌ها جایگزین کن:
 
 ```bash
@@ -55,7 +55,7 @@ git status
 در خروجی `git status` باید فقط فایل‌های پروژه را ببینی. اگر فایلی مثل `vault.aegis`، `prefs.json`، `*.pfx` یا `backups/` دیدی، **متوقف شو**؛ `.gitignore` باید آن‌ها را کنار بگذارد و هرگز نباید داخل مخزن عمومی بروند. اگر درست بود:
 
 ```bash
-git commit -m "Initial release 2.11.10"
+git commit -m "Initial release 3.1.0"
 git remote add origin https://github.com/YOUR_USERNAME/aegis-planner.git
 git push -u origin main
 ```
@@ -81,17 +81,17 @@ git push -u origin main
 
 ### راه الف (خودکار، پیشنهادی)
 
-نسخه‌ی داخل کد `2.11.10` است؛ برچسب (tag) باید دقیقاً `v2.11.10` باشد.
+نسخه‌ی داخل کد `3.1.0` است؛ برچسب (tag) باید دقیقاً `v3.1.0` باشد.
 
 ```bash
-git tag v2.11.10
-git push origin v2.11.10
+git tag v3.1.0
+git push origin v3.1.0
 ```
 
 - به تب **Actions** برو؛ workflow `release` شروع می‌شود (۱۵ تا ۳۰ دقیقه): تست ← PyInstaller ← Inno Setup ← فایل‌ها ← SHA256.
-- بعد از موفقیت، در صفحهٔ اصلی مخزن، ستون راست، بخش **Releases** نسخهٔ `Aegis Planner 2.11.10` با این فایل‌ها ظاهر می‌شود:
-  - `AegisPlanner-Setup-2.11.10.exe` (نصب‌کننده)
-  - `AegisPlanner-portable-2.11.10.zip` (بدون نصب)
+- بعد از موفقیت، در صفحهٔ اصلی مخزن، ستون راست، بخش **Releases** نسخهٔ `Aegis Planner 3.1.0` با این فایل‌ها ظاهر می‌شود:
+  - `AegisPlanner-Setup-3.1.0.exe` (نصب‌کننده)
+  - `AegisPlanner-portable-3.1.0.zip` (بدون نصب)
   - `SHA256SUMS.txt` (و هش‌ها در توضیحات)
 - کاربر با کلیک روی همین فایل‌ها دانلود می‌کند. لینک ثابت «آخرین نسخه»: `https://github.com/YOUR_USERNAME/aegis-planner/releases/latest`.
 
@@ -99,9 +99,9 @@ git push origin v2.11.10
 
 ### راه ب (دستی)
 
-1. روی ویندوز، `build_windows.bat` را اجرا کن؛ فایل `installer_output\AegisPlanner-Setup-2.11.10.exe` ساخته می‌شود.
-2. هش را بگیر: `Get-FileHash .\installer_output\AegisPlanner-Setup-2.11.10.exe -Algorithm SHA256`
-3. در GitHub: **Releases ← Draft a new release** ← در Choose a tag بنویس `v2.11.10` و Create new tag ← عنوان بنویس ← فایل exe را به کادر «Attach binaries» **بکش و رها کن** ← هش را در توضیحات بگذار ← **Publish release**.
+1. روی ویندوز، `build_windows.bat` را اجرا کن؛ فایل `installer_output\AegisPlanner-Setup-3.1.0.exe` ساخته می‌شود.
+2. هش را بگیر: `Get-FileHash .\installer_output\AegisPlanner-Setup-3.1.0.exe -Algorithm SHA256`
+3. در GitHub: **Releases ← Draft a new release** ← در Choose a tag بنویس `v3.1.0` و Create new tag ← عنوان بنویس ← فایل exe را به کادر «Attach binaries» **بکش و رها کن** ← هش را در توضیحات بگذار ← **Publish release**.
 
 ## ۷. انتشار نسخهٔ بعدی (هر بار)
 

@@ -14,6 +14,7 @@ from .anim import MOTION
 from .fx_widgets import _Anim, _fpal
 from .premium import alpha, mix
 from .theme import AL_L, AL_R, rr
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
 
 # kind -> (icon, tile colour top, tile colour bottom, default title)
 KINDS: dict[str, tuple[str, str, str, str]] = {
@@ -24,11 +25,19 @@ KINDS: dict[str, tuple[str, str, str, str]] = {
     "success": ("check", "#3ddc84", "#16a34a", "انجام شد"),
 }
 
+TONE = {"reminder": "hi", "alert": "warn", "info": "acc_text", "focus": "accent2", "success": "ok"}   # Phase 06.4: theme roles
+
+
+def tone(kind: str, pal: dict) -> QColor:
+    """The colour a toast of ``kind`` wears - always a role of the active theme (the old tiles were fixed iOS-like hues)."""
+    return QColor(pal.get(TONE.get(kind, "acc_text"), pal["acc_text"]))
+
+
 W = 348                                  # card width
 PX, PT, PB = 16, 8, 24                   # room around the card for its drop shadow
 _OUT = QEasingCurve(QEasingCurve.Type.OutCubic)
 _IN = QEasingCurve(QEasingCurve.Type.InOutCubic)
-_POP = QEasingCurve(QEasingCurve.Type.OutBack)              # scale-in with a small spring overshoot
+_POP = QEasingCurve(QEasingCurve.Type.OutCubic)              # scale-in with a small spring overshoot
 _POP.setOvershoot(1.7)
 
 
@@ -52,7 +61,7 @@ class Toast(QWidget):
         self._depth = _Anim(self, 0.0, 260, _OUT)              # how far back in the stack this toast sits (0 = newest)
         self._depth_goal = 0
         self._move = QPropertyAnimation(self, b"pos", self)
-        self._move.setDuration(240)
+        self._move.setDuration(MS_PANEL)
         self._move.setEasingCurve(_OUT)
         self._timer = QTimer(self, singleShot=True)
         self._timer.timeout.connect(self.close_toast)
@@ -169,7 +178,7 @@ class Toast(QWidget):
         self._closing = True
         self._timer.stop()
         self._bar.stop()
-        self._vis.a.setDuration(240)
+        self._vis.a.setDuration(MS_PANEL)
         self._vis.a.setEasingCurve(_IN)
         self._vis.a.setStartValue(min(1.0, self._vis.value))
         self._vis.a.finished.connect(self._finished)
@@ -262,21 +271,14 @@ class Toast(QWidget):
         p.drawRoundedRect(c.adjusted(0.5, 0.5, -0.5, -0.5), rad, rad)
 
         # app tile (start side = right in RTL)
-        ic, c1, c2, _t = KINDS[self.kind]
+        ic = KINDS[self.kind][0]
+        tc = tone(self.kind, pal)
         tile = QRectF(c.right() - self.PADDING - self.TILE, c.top() + self.PADDING, self.TILE, self.TILE)
-        tg = QLinearGradient(tile.topLeft(), tile.bottomLeft())
-        tg.setColorAt(0, QColor(c1))
-        tg.setColorAt(1, QColor(c2))
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(alpha("#000000", 0.16))
-        p.drawRoundedRect(tile.translated(0, 1.5), 10.5, 10.5)
-        p.setBrush(tg)
-        p.drawRoundedRect(tile, 10.5, 10.5)
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        p.setPen(QPen(alpha("#ffffff", 0.35), 1))
-        p.drawRoundedRect(tile.adjusted(0.5, 0.5, -0.5, -0.5), 10, 10)
-        gl = 20
-        p.drawPixmap(int(tile.center().x() - gl / 2), int(tile.center().y() - gl / 2), icons.pixmap(ic, "#ffffff", gl))
+        p.setPen(QPen(alpha(tc, 0.30), 1))                                   # a tinted disc in the theme's own role colour
+        p.setBrush(alpha(tc, 0.14))
+        p.drawEllipse(tile.adjusted(1, 1, -1, -1))
+        gl = 18
+        p.drawPixmap(int(tile.center().x() - gl / 2), int(tile.center().y() - gl / 2), icons.pixmap(ic, tc.name(), gl))
 
         # texts
         tf, bf, sf = self._fonts()
@@ -302,7 +304,7 @@ class Toast(QWidget):
             p.setClipPath(clip)
             bw = (c.width() - 2 * self.PADDING) * self._left
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(alpha(QColor(KINDS[self.kind][1]), 0.75))
+            p.setBrush(alpha(tone(self.kind, pal), 0.6))
             p.drawRoundedRect(QRectF(c.right() - self.PADDING - bw, c.bottom() - 3.0, bw, 2.0), 1.0, 1.0)
             p.restore()
 

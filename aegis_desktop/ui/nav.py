@@ -2,8 +2,8 @@
 """Sidebar chrome: navigation items, the command-palette hint and the collapse toggle.
 
 The brand material of the sidebar lives here:
-* ``NavIndicator`` - ONE matte-gold capsule (with a thin glowing bar on the start edge) that *glides* between items with
-  a small spring instead of every item owning a background. It is the only place the sidebar spends the brand colour.
+* ``NavIndicator`` - ONE quiet capsule (a surface step plus a slim mark on the start edge) that *glides* between items
+  with a small spring instead of every item owning a background. It is the only place the sidebar spends the accent.
 * ``SideFrame`` - grain, a gilt hairline on the inner edge and a very faint pool of light that follows the pointer; the
   nav items nearest to the pointer brighten a little (``prox``). The glow only runs while the pointer is over the bar.
 * Live icons - on hover each glyph lifts, and a few have a gesture of their own (gear turns, timer swings, bin tilts).
@@ -17,17 +17,18 @@ from __future__ import annotations
 import math
 
 from PyQt6.QtCore import QEasingCurve, QPointF, QRectF, QSize, Qt, QTimer, QVariantAnimation, pyqtSignal
-from PyQt6.QtGui import QColor, QCursor, QFont, QFontMetrics, QPainter, QPen, QRadialGradient
-from PyQt6.QtWidgets import QAbstractButton, QFrame, QSizePolicy, QWidget
+from PyQt6.QtGui import QColor, QCursor, QFont, QFontMetrics, QPainter, QPainterPath, QPen, QRadialGradient
+from PyQt6.QtWidgets import QAbstractButton, QFrame, QSizePolicy, QVBoxLayout, QWidget
 
 from . import icons
 from .anim import MOTION
 from .fx_widgets import _Anim, _fpal
 from .premium import mix
 from .theme import AL_R, rr
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
 
 _EASE = QEasingCurve(QEasingCurve.Type.OutCubic)
-_SPRING = QEasingCurve(QEasingCurve.Type.OutBack)
+_SPRING = QEasingCurve(QEasingCurve.Type.OutCubic)
 _SPRING.setOvershoot(0.9)
 
 # how each glyph "comes alive" on hover: (lift px, scale gain, rotation degrees at full hover)
@@ -49,7 +50,7 @@ class NavIndicator(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground)
         self._an = QVariantAnimation(self)
-        self._an.setDuration(320)
+        self._an.setDuration(MS_LARGE)
         self._an.setEasingCurve(_SPRING)
         self._an.valueChanged.connect(self._step)
         self._from = self._to = QRectF()
@@ -107,23 +108,17 @@ class NavIndicator(QWidget):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         r = QRectF(self.rect())
         rad = min(rr(8), 10.0)
-        acc = QColor(pal["accent"])
-        fill = QColor(acc.red(), acc.green(), acc.blue(), 34 if dark else 30)
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(fill)
-        p.drawRoundedRect(r, rad, rad)
-        edge = QColor(acc.red(), acc.green(), acc.blue(), 70 if dark else 80)
+        # on the glass: a raised pill - a veil of the text colour plus a lit hairline - reads in every theme (Phase 06.1)
+        fill = QColor(pal["text"])
+        fill.setAlphaF(0.085 if dark else 0.06)
+        edge = QColor(255, 255, 255, 22) if dark else QColor(0, 0, 0, 14)
         p.setPen(QPen(edge, 1))
-        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.setBrush(fill)
         p.drawRoundedRect(r.adjusted(0.5, 0.5, -0.5, -0.5), rad, rad)
-        bar = QRectF(r.right() - 7, r.center().y() - 8, 3, 16)         # the slim glowing bar on the start edge
-        for w, a in ((9, 26), (5, 46)):
-            glow = QColor(acc.red(), acc.green(), acc.blue(), a)
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(glow)
-            p.drawRoundedRect(bar.adjusted(-(w - 3) / 2, -(w - 3) / 2, (w - 3) / 2, (w - 3) / 2), w / 2, w / 2)
+        p.setPen(Qt.PenStyle.NoPen)
+        bar = QRectF(r.right() - 6, r.center().y() - 7, 2.5, 14)         # a slim mark on the start edge; no frame, no glow
         p.setBrush(QColor(pal["accent2"]))
-        p.drawRoundedRect(bar, 1.5, 1.5)
+        p.drawRoundedRect(bar, 1.25, 1.25)
 
 
 class SideFrame(QFrame):
@@ -182,34 +177,125 @@ class SideFrame(QFrame):
             for b in self._items():
                 b.set_prox(0.0)
 
+    RADIUS = 20
+
+    def glass_path(self) -> QPainterPath:
+        path = QPainterPath()
+        path.addRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), self.RADIUS, self.RADIUS)
+        return path
+
     def paintEvent(self, e) -> None:  # noqa: N802
+        """The floating glass panel (Phase 06.1): a translucent surface over the dock's soft light, a lit top edge fading
+        into a hairline, a faint sheen in the start corner and the pointer light - all inside the rounded outline."""
         super().paintEvent(e)
         from PyQt6.QtGui import QLinearGradient
-        from . import brand
         pal = _fpal(self)
-        if QColor(pal["bg"]).lightness() > 128:
-            if self._ga > 0.01:
-                self._paint_glow(pal, 14)
-            return
+        dark = QColor(pal["bg"]).lightness() < 128
         p = QPainter(self)
-        brand.paint_grain(p, QRectF(self.rect()), pal, 1.0)
-        h = float(self.height())
-        g = QLinearGradient(0, 0, 0, h)
-        c = QColor(pal["accent"])
-        for pos, a in ((0.0, 0), (0.18, 0), (0.42, 110), (0.62, 40), (1.0, 0)):
-            g.setColorAt(pos, QColor(c.red(), c.green(), c.blue(), a))
-        p.fillRect(QRectF(0, 0, 1, h), g)                         # the border sits on the left (content) side in RTL
-        p.end()
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        path = self.glass_path()
+        r = path.boundingRect()
+        top = mix(QColor(pal["panel"]), QColor(pal["text"]), 0.045 if dark else 0.0)
+        top.setAlphaF(0.80 if dark else 0.74)
+        bot = QColor(pal["panel"])
+        bot.setAlphaF(0.70 if dark else 0.66)
+        fill = QLinearGradient(r.topLeft(), r.bottomLeft())
+        fill.setColorAt(0.0, top)
+        fill.setColorAt(1.0, bot)
+        p.fillPath(path, fill)
+        p.save()
+        p.setClipPath(path)
+        sx = r.right() - r.width() * 0.15 if self.isRightToLeft() else r.left() + r.width() * 0.15
+        sheen = QRadialGradient(QPointF(sx, r.top()), r.width() * 1.1)
+        sheen.setColorAt(0.0, QColor(255, 255, 255, 14 if dark else 70))
+        sheen.setColorAt(1.0, QColor(255, 255, 255, 0))
+        p.fillRect(r, sheen)
         if self._ga > 0.01:
-            self._paint_glow(pal, 20)
+            acc = QColor(pal["accent2"])
+            g = QRadialGradient(QPointF(self._gx, self._gy), 130)
+            g.setColorAt(0, QColor(acc.red(), acc.green(), acc.blue(), int((20 if dark else 14) * self._ga)))
+            g.setColorAt(1, QColor(acc.red(), acc.green(), acc.blue(), 0))
+            p.fillRect(r, g)
+        p.restore()
+        edge = QLinearGradient(r.topLeft(), r.bottomLeft())
+        edge.setColorAt(0.0, QColor(255, 255, 255, 52 if dark else 235))
+        line = QColor(pal["line"] if dark else pal["edge"])
+        edge.setColorAt(0.35, line)
+        line2 = QColor(line)
+        line2.setAlphaF(0.7)
+        edge.setColorAt(1.0, line2)
+        p.setPen(QPen(edge, 1))
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawPath(path)
 
-    def _paint_glow(self, pal: dict, peak: int) -> None:
+
+class SideDock(QWidget):
+    """Holds the floating sidebar off the window's edges and paints what sits *behind* the glass: a soft layered shadow
+    and two faint pools of light that the translucent panel lets through (cheap stand-in for a backdrop blur)."""
+
+    GAP = 8
+
+    def __init__(self, side: QWidget, parent=None):
+        super().__init__(parent)
+        self.side = side
+        self.tight = False
+        lay = QVBoxLayout(self)
+        lay.setSpacing(0)
+        lay.addWidget(side)
+        self._margins()
+        side.installEventFilter(self)
+
+    def _margins(self) -> None:
+        """Off the window's edge on the outside, flush toward the content (the page has its own margin). Layout margins
+        are physical, so the outside is the right edge in RTL. Short windows (tight sidebar) get a slimmer top/bottom gap."""
+        v = 3 if self.tight else self.GAP + 2
+        out = self.GAP
+        if self.isRightToLeft():
+            self.layout().setContentsMargins(0, v, out, v)
+        else:
+            self.layout().setContentsMargins(out, v, 0, v)
+
+    def set_tight(self, on: bool) -> None:
+        if on != self.tight:
+            self.tight = on
+            self._margins()
+
+    def changeEvent(self, e) -> None:  # noqa: N802
+        if e.type() == e.Type.LayoutDirectionChange:
+            self._margins()
+        super().changeEvent(e)
+
+    def eventFilter(self, o, e) -> bool:  # noqa: N802
+        if o is self.side and e.type() in (e.Type.Resize, e.Type.Move):
+            self.update()
+        return False
+
+    def paintEvent(self, _e) -> None:  # noqa: N802
+        pal = _fpal(self)
+        dark = QColor(pal["bg"]).lightness() < 128
         p = QPainter(self)
-        acc = QColor(pal["accent2"])
-        g = QRadialGradient(QPointF(self._gx, self._gy), 130)
-        g.setColorAt(0, QColor(acc.red(), acc.green(), acc.blue(), int(peak * self._ga)))
-        g.setColorAt(1, QColor(acc.red(), acc.green(), acc.blue(), 0))
-        p.fillRect(self.rect(), g)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        g = QRectF(self.side.geometry())
+        rad = float(getattr(self.side, "RADIUS", 20))
+        p.setPen(Qt.PenStyle.NoPen)
+        for grow, dy, a in ((1, 2, 70 if dark else 16), (4, 6, 34 if dark else 10), (10, 12, 16 if dark else 6)):
+            p.setBrush(QColor(0, 0, 0, a))
+            p.drawRoundedRect(g.adjusted(-grow, -grow + dy, grow, grow + dy), rad + grow, rad + grow)
+        clip = QPainterPath()
+        clip.addRoundedRect(g, rad, rad)
+        p.fillPath(clip, QColor(pal["bg"]))
+        p.setClipPath(clip)
+        for (fx, fy, rf, key, a) in ((0.85, 0.12, 0.95, "accent2", 0.16 if dark else 0.07),
+                                      (0.15, 0.88, 0.85, "accent", 0.10 if dark else 0.05)):
+            x = g.left() + g.width() * (fx if self.isRightToLeft() else 1 - fx)
+            c = QColor(pal[key])
+            pool = QRadialGradient(QPointF(x, g.top() + g.height() * fy), g.width() * rf)
+            c.setAlphaF(a)
+            pool.setColorAt(0.0, c)
+            c2 = QColor(c)
+            c2.setAlphaF(0.0)
+            pool.setColorAt(1.0, c2)
+            p.fillRect(g, pool)
 
 
 class _SideButton(QAbstractButton):

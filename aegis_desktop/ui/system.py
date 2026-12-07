@@ -19,7 +19,8 @@ TOOL_GAP = 8
 
 
 class EngravedRule(QWidget):
-    """A hairline across the page; the first 56px (the start side) glow in the accent colour and fade into the line."""
+    """The one hairline under a page heading: ``line`` colour, fading out toward the far (end) side. No glow: the accent is
+    reserved for meaning (DESIGN_SYSTEM.md), and a bright 90 px dash read as a stray artefact on the neutral themes."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -30,18 +31,13 @@ class EngravedRule(QWidget):
     def paintEvent(self, _e) -> None:  # noqa: N802
         pal = _fpal(self)
         p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        y = self.height() / 2.0
         line = QColor(pal["line"])
         w = float(self.width())
-        right = QRectF(0, y - 0.5, w, 1.0)
         g = QLinearGradient(w, 0, 0, 0)                      # RTL: the start of the page is the right edge
-        acc = QColor(pal["accent2"])
-        acc.setAlpha(210)
-        g.setColorAt(0.0, acc)
-        g.setColorAt(min(0.2, 90.0 / max(w, 1.0)), line)
-        g.setColorAt(1.0, QColor(line.red(), line.green(), line.blue(), 40))
-        p.fillRect(right, g)
+        g.setColorAt(0.0, line)
+        g.setColorAt(0.7, line)
+        g.setColorAt(1.0, QColor(line.red(), line.green(), line.blue(), 0))
+        p.fillRect(QRectF(0, self.height() / 2.0 - 0.5, w, 1.0), g)
         p.end()
 
 
@@ -120,7 +116,7 @@ class ColHead(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         r = QRectF(self.rect())
-        col = QColor(pal.get({"muted": "muted", "accent": "accent2", "ok": "ok"}.get(self.tone, "muted"), pal["muted"]))
+        col = QColor(pal.get({"muted": "faint", "accent": "accent2", "ok": "ok", "danger": "danger"}.get(self.tone, "muted"), pal["muted"]))
         x = r.right() - 4
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(col)
@@ -263,8 +259,8 @@ class ChipToggle(QAbstractButton):
         k = self._kv
         h = 1.0 if self.underMouse() else 0.0
         off_fill = _mixc(QColor(pal["panel"]), QColor(pal["panel2"]), h)
-        fill = _mixc(off_fill, _mixc(QColor(pal["panel"]), QColor(pal["accent"]), 0.16), k)
-        edge = _mixc(_mixc(QColor(pal["line"]), QColor(pal["muted"]), 0.3 * h), QColor(pal["accent2"]), 0.55 * k)
+        fill = _mixc(off_fill, QColor(pal["panel2"]), k)
+        edge = _mixc(_mixc(QColor(pal["line"]), QColor(pal["muted"]), 0.3 * h), QColor(pal["edge"]), 0.8 * k)   # on = a quieter step, not a second primary
         if self.hasFocus():
             edge = QColor(pal["accent2"])
         p.setPen(QPen(edge, 1.4 if self.hasFocus() else 1))

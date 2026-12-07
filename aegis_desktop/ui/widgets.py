@@ -19,8 +19,9 @@ class CardFrame(QFrame):
     ``crest=True`` adds four gilt corner ticks (hero cards); ``lively=True`` gives it the shared hover language
     (brand.HoverLight: pointer light, spotlight border, one gilt glint)."""
 
-    def __init__(self, *a, crest: bool = False, lively: bool = False, **k):
+    def __init__(self, *a, crest: bool = False, lively: bool = False, flat: bool = False, **k):
         super().__init__(*a, **k)
+        self.flat = flat                                   # a list row: no surface, one hairline underneath
         self.setProperty("crest", crest)
         self.setProperty("lively", lively)
         self._hl = None
@@ -57,6 +58,13 @@ class CardFrame(QFrame):
         from PyQt6.QtCore import QRectF
         from PyQt6.QtGui import QPainter
         from . import brand, theme
+        if self.flat:
+            p = QPainter(self)
+            ln = QColor(pal["line"])
+            ln.setAlphaF(0.6)
+            p.fillRect(QRectF(0, self.height() - 1, self.width(), 1), ln)
+            p.end()
+            return
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         rad = theme.RADIUS[0] + 4
@@ -67,8 +75,10 @@ class CardFrame(QFrame):
         p.end()
 
 
-def card(layout_cls=QVBoxLayout, margins=(16, 14, 16, 14), spacing=10) -> tuple[QFrame, object]:
-    f = CardFrame(lively=True)                                   # every card carries the pointer light (timer runs only while hovered)
+def card(layout_cls=QVBoxLayout, margins=(16, 14, 16, 14), spacing=10, lively: bool = False) -> tuple[QFrame, object]:
+    # a card that only holds content does not answer the pointer (docs/design/DESIGN_SYSTEM.md, layout rule 4);
+    # pass lively=True for a card that is itself clickable
+    f = CardFrame(lively=lively)
     f.setObjectName("Card")
     lay = layout_cls(f)
     lay.setContentsMargins(*margins)
@@ -114,11 +124,7 @@ class PathLabel(QLabel):
 
 
 def label(text: str = "", name: str = "", wrap: bool = False) -> QLabel:
-    if name == "H1" and not wrap:
-        from .anim import ScrambleLabel          # page titles shuffle into place when the page opens
-        lb: QLabel = ScrambleLabel(text)
-    else:
-        lb = QLabel(text)
+    lb = QLabel(text)                            # page titles no longer shuffle (Phase 05): motion only where a state changes
     if name:
         lb.setObjectName(name)
     lb.setWordWrap(wrap)

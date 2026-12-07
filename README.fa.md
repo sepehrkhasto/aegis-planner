@@ -55,7 +55,7 @@
 - **هش SHA‑256 را بسنج.** هر انتشار هش هر فایل را در `SHA256SUMS.txt` و توضیحات همان نسخه می‌گذارد. در PowerShell:
 
   ```powershell
-  Get-FileHash .\AegisPlanner-Setup-2.11.10.exe -Algorithm SHA256
+  Get-FileHash .\AegisPlanner-Setup-3.1.0.exe -Algorithm SHA256
   ```
 
   هش چاپ‌شده باید دقیقاً با هش صفحهٔ انتشار یکی باشد. اگر فرق داشت، فایل را اجرا نکن.

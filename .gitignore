@@ -41,3 +41,8 @@ aegis.log*
 *.swp
 .DS_Store
 Thumbs.db
+
+# Design skills: third-party skills are restored with `npx skills install` (skills-lock.json); only ours is versioned
+.claude/skills/*
+!.claude/skills/premium-design/
+.taste-skill/

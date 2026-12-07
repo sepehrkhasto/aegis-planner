@@ -19,7 +19,7 @@ import copy
 import datetime as dt
 
 from PyQt6.QtCore import QPointF, QRect, QRectF, QSize, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QColor, QFont, QFontMetrics, QKeySequence, QLinearGradient, QPainter, QPainterPath, QPen, QShortcut
+from PyQt6.QtGui import QColor, QFont, QFontMetrics, QKeySequence, QLinearGradient, QPainter, QPen, QShortcut
 from PyQt6.QtWidgets import (QGridLayout, QHBoxLayout, QListWidget, QListWidgetItem, QScrollArea, QStackedWidget, QVBoxLayout,
                              QWidget, QFrame)
 
@@ -35,7 +35,7 @@ from .theme import AL_R
 from .theme import rr as _rad
 from .fx_widgets import color_hex
 from .theme import PALETTES
-from .widgets import button, card, label
+from .widgets import button, label
 from .premium import EmptyList, TaskRowDelegate, alpha, pmenu
 from .fx_widgets import _fpal
 from PyQt6.QtWidgets import QStyle, QStyledItemDelegate
@@ -62,30 +62,37 @@ def week_start(d: dt.date) -> dt.date:
 
 
 def _chip(p: QPainter, r: QRectF, x: dict, pal: dict, font: QFont, hover: bool = False, time: bool = True) -> None:
-    """A one-line task chip (month cells, all-day strip)."""
+    """A one-line task chip (month cells, all-day strip): a small colour dot, then the title. Colour carries the task's
+    meaning (its tag), so there is no wash at rest; one appears under the pointer or on a dragged copy."""
     c = task_color(x, pal)
     done = bool(x.get("done"))
-    bg = QColor(c)
-    bg.setAlphaF(0.10 if done else (0.30 if hover else 0.20))
+    p.save()
     p.setPen(Qt.PenStyle.NoPen)
-    p.setBrush(bg)
-    p.drawRoundedRect(r, _rad(5), _rad(5))
-    bar = QColor(c)
-    bar.setAlphaF(0.45 if done else 1)
-    p.setBrush(bar)
-    p.drawRoundedRect(QRectF(r.right() - 3, r.top() + 2, 3, r.height() - 4), 1.5, 1.5)
+    if hover:
+        wash = QColor(c)
+        wash.setAlphaF(0.16)
+        p.setBrush(wash)
+        p.drawRoundedRect(r, _rad(5), _rad(5))
+    dot = QColor(c)
+    dot.setAlphaF(0.40 if done else 1.0)
+    p.setBrush(dot)
+    p.drawEllipse(QPointF(r.right() - 8, r.center().y()), 3.0, 3.0)
     f = QFont(font)
     f.setPointSizeF(max(8.0, font.pointSizeF() - 1))
     f.setStrikeOut(done)
     p.setFont(f)
-    t = QColor(pal["muted"] if done else pal["text"])
-    p.setPen(t)
     s = x.get("title", "")
+    tr = r.adjusted(4, 0, -17, 0)
     if time and x.get("timeFrom"):
-        s = f"{fa(x['timeFrom'])} {s}"
-    tr = r.adjusted(4, 0, -8, 0)
+        tm = fa(x["timeFrom"])
+        tw = p.fontMetrics().horizontalAdvance(tm) + 6
+        p.setPen(QColor(pal["muted"]))
+        p.drawText(QRectF(tr.left(), tr.top(), tw, tr.height()), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, tm)
+        tr = QRectF(tr.left() + tw, tr.top(), max(10.0, tr.width() - tw), tr.height())
+    p.setPen(QColor(pal["muted"] if done else pal["text"]))
     p.drawText(tr, Qt.AlignmentFlag.AlignVCenter | AL_R,
                p.fontMetrics().elidedText(s, Qt.TextElideMode.ElideRight, int(tr.width())))
+    p.restore()
 
 
 def _event_chip(p: QPainter, r: QRectF, x: dict, pal: dict, font: QFont, span: tuple[int, int] | None = None,
@@ -97,7 +104,7 @@ def _event_chip(p: QPainter, r: QRectF, x: dict, pal: dict, font: QFont, span: t
     p.save()
     p.setOpacity(0.32 if dim else 1.0)
     bg = QColor(c)
-    bg.setAlphaF(0.10 if done else 0.40 if lift else 0.30 if hover else 0.20)
+    bg.setAlphaF(0.06 if done else 0.28 if lift else 0.20 if hover else 0.13)
     p.setPen(QPen(QColor(c), 1.2) if lift else Qt.PenStyle.NoPen)
     p.setBrush(bg)
     p.drawRoundedRect(r, _rad(6), _rad(6))
@@ -165,10 +172,11 @@ def _ghost_box(p: QPainter, r: QRectF, pal: dict, title: str, text: str) -> None
 
 
 class AgendaDelegate(QStyledItemDelegate):
-    """Agenda rows: day headers with a hairline, task rows as soft cards with a colour bar and time chip."""
+    """Agenda rows: a quiet day header, then one flat line per task - colour dot, title, time at the far end. Hover and
+    selection take a surface step; nothing is boxed."""
 
     def sizeHint(self, opt, idx):  # noqa: N802
-        return QSize(120, 44 if idx.data(UR + 1) == "hdr" else 50)
+        return QSize(120, 46 if idx.data(UR + 1) == "hdr" else 40)
 
     def paint(self, p, opt, idx):  # noqa: D401
         pal = _fpal(opt.widget)
@@ -180,46 +188,51 @@ class AgendaDelegate(QStyledItemDelegate):
             f = QFont(opt.font)
             f.setBold(True)
             p.setFont(f)
-            p.setPen(QColor(pal["acc_text"]))
-            p.drawText(QRectF(r.left() + 6, r.top() + 12, r.width() - 12, 22), AL_R | Qt.AlignmentFlag.AlignVCenter, title)
+            p.setPen(QColor(pal["text"]))
+            p.drawText(QRectF(r.left() + 6, r.top() + 14, r.width() - 12, 24), AL_R | Qt.AlignmentFlag.AlignVCenter, title)
             p.setPen(QPen(QColor(pal["line"]), 1))
-            p.drawLine(int(r.left() + 6), int(r.bottom() - 2), int(r.right() - 6), int(r.bottom() - 2))
+            p.drawLine(int(r.left() + 6), int(r.bottom() - 1), int(r.right() - 6), int(r.bottom() - 1))
             p.restore()
             return
-        box = r.adjusted(4, 3, -4, -3)
+        box = r.adjusted(2, 1, -2, -1)
         hov = bool(opt.state & QStyle.StateFlag.State_MouseOver)
         sel = bool(opt.state & QStyle.StateFlag.State_Selected)
-        p.setPen(QPen(QColor(pal["accent"]), 1) if sel else Qt.PenStyle.NoPen)
-        p.setBrush(QColor(pal["soft"]) if sel else QColor(pal["panel2"] if hov else pal["panel"]))
-        p.drawRoundedRect(box, _rad(10), _rad(10))
+        if sel or hov:
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QColor(pal["soft"]) if sel else QColor(pal.get("hover", pal["panel2"])))
+            p.drawRoundedRect(box, _rad(8), _rad(8))
+        done = bool(idx.data(UR + 4))
         col = QColor(idx.data(UR + 2) or pal["accent"])
+        col.setAlphaF(0.4 if done else 1.0)
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(col)
-        p.drawRoundedRect(QRectF(box.right() - 4, box.top() + 9, 4, box.height() - 18), 2, 2)
+        p.drawEllipse(QPointF(box.right() - 14, box.center().y()), 3.5, 3.5)
         tm = idx.data(UR + 3) or ""
-        tw = 0.0
-        if tm:
-            f = QFont(opt.font)
-            f.setPointSizeF(max(7.5, f.pointSizeF() - 1.5))
-            f.setBold(True)
-            p.setFont(f)
-            tw = p.fontMetrics().horizontalAdvance(tm) + 20
-            chip = QRectF(box.left() + 10, box.center().y() - 11, tw, 22)
-            bg = QColor(col)
-            bg.setAlphaF(0.18)
-            p.setBrush(bg)
-            p.drawRoundedRect(chip, 11, 11)
-            p.setPen(QColor(pal["text"]))
-            p.drawText(chip, Qt.AlignmentFlag.AlignCenter, tm)
-        done = bool(idx.data(UR + 4))
+        TW = 104.0                                                   # a fixed time column keeps the titles on one line
+        f = QFont(opt.font)
+        f.setPointSizeF(max(8.0, f.pointSizeF() - 1))
+        p.setFont(f)
+        p.setPen(QColor(pal["muted"]))
+        p.drawText(QRectF(box.right() - 26 - TW, box.top(), TW, box.height()), Qt.AlignmentFlag.AlignVCenter | AL_R, tm)
         f = QFont(opt.font)
         f.setStrikeOut(done)
         p.setFont(f)
         p.setPen(QColor(pal["muted"] if done else pal["text"]))
-        tx = QRectF(box.left() + 18 + tw, box.top(), box.width() - 36 - tw, box.height())
+        tw = TW + 10
+        tx = QRectF(box.left() + 10, box.top(), box.width() - 36 - tw, box.height())
         p.drawText(tx, AL_R | Qt.AlignmentFlag.AlignVCenter,
                    p.fontMetrics().elidedText(title, Qt.TextElideMode.ElideRight, int(tx.width())))
         p.restore()
+
+
+class DayRowDelegate(TaskRowDelegate):
+    """The side panel's list for the picked day: the Today-page row without the hover actions (edit / later / trash), which
+    would take 100 px from a column this narrow and cut every title to a stub. Double-click opens the editor; the
+    right-click menu is the place for the rest."""
+    H = 52
+
+    def _enabled(self) -> bool:
+        return False
 
 
 class MonthGrid(QWidget):
@@ -346,12 +359,8 @@ class MonthGrid(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         W, H = self.width(), self.height()
-        from .theme import rr as _rr
-        clip = QPainterPath()
-        clip.addRoundedRect(QRectF(0.5, 0.5, W - 1, H - 1), _rr(12), _rr(12))
-        p.setClipPath(clip)
-        p.fillRect(self.rect(), QColor(pal["panel"]))
-        p.fillRect(QRectF(0, 0, W, HEAD_H), QColor(pal["panel2"]))
+        faint = QColor(pal["line"])
+        faint.setAlphaF(0.55)
         first = dt.date(*jalali.to_gregorian(pg.jy, pg.jm, 1))
         start = first - dt.timedelta(days=jalali.weekday_index(first))
         n = jalali.month_length(pg.jy, pg.jm)
@@ -384,24 +393,11 @@ class MonthGrid(QWidget):
             rect = QRectF(W - (c + 1) * cw, HEAD_H + r_ * ch, cw, ch)
             self._cells.append((rect, d))
             inmonth = jalali.to_jalali(d.year, d.month, d.day)[1] == pg.jm
-            if c == 6:
-                p.fillRect(rect, QColor(pal["panel2"]) if inmonth else QColor(pal["panel2"]).darker(103))
             ts = pg.filtered(d)
-            if ts and inmonth:                               # workload heat: busier days carry a deeper wash
-                s = QColor(pal["accent2"])
-                s.setAlphaF(min(0.11, 0.025 * len(ts)))
-                p.fillRect(rect, s)
             if d == self._hover and not self._press and not self._range_to:
-                s = QColor(pal["text"])
-                s.setAlphaF(0.035)
-                p.fillRect(rect, s)
-            if d == pg.selected:
-                s = QColor(pal["text"])
-                s.setAlphaF(0.05)
-                p.fillRect(rect, s)
-                p.setPen(QPen(QColor(pal["accent2"]), 1.4))
-                p.setBrush(Qt.BrushStyle.NoBrush)
-                p.drawRoundedRect(rect.adjusted(2, 2, -2, -2), _rr(6), _rr(6))
+                p.fillRect(rect, QColor(pal.get("hover", pal["panel"])))
+            if d == pg.selected:                             # the picked day: one step up the surface ladder, no outline
+                p.fillRect(rect, QColor(pal["panel"]))
             if d == self._drag_to:
                 s = QColor(pal["accent2"])
                 s.setAlphaF(0.22)
@@ -412,6 +408,7 @@ class MonthGrid(QWidget):
                 p.fillRect(rect, s)
             p.setPen(QPen(line, 1))
             p.drawLine(rect.bottomLeft(), rect.bottomRight())
+            p.setPen(QPen(faint, 1))
             p.drawLine(rect.topLeft(), rect.bottomLeft())
             # day number
             jd = jalali.to_jalali(d.year, d.month, d.day)[2]
@@ -422,7 +419,7 @@ class MonthGrid(QWidget):
                 p.drawEllipse(nb)
                 p.setPen(QColor(pal["ink"]))
             else:
-                p.setPen(QColor(pal["text"]) if inmonth else QColor(pal["muted"]))
+                p.setPen(QColor(pal["text"]) if inmonth else QColor(pal.get("faint", pal["muted"])))
             fb = QFont(f2)
             fb.setBold(d == today or d == pg.selected)
             p.setFont(fb)
@@ -440,11 +437,11 @@ class MonthGrid(QWidget):
             shown = ts if len(ts) <= room else ts[:max(0, room - 1)]
             for x in shown:
                 cr = QRectF(rect.left() + 3, y, cw - 6, 18)
-                _chip(p, cr, x, pal, self.font(), hover=x["id"] == (self._press[0] if self._press and self._drag_to else None))
+                _chip(p, cr, x, pal, self.font(), hover=x["id"] == (self._press[0] if self._press and self._drag_to else None), time=cw >= 150)
                 self._chips.append((cr, x["id"]))
                 y += 20
             if len(ts) > len(shown):
-                p.setPen(QColor(pal["acc_text"]))
+                p.setPen(QColor(pal["muted"]))
                 _mf = QFont(self.font())
                 _mf.setBold(True)
                 p.setFont(_mf)
@@ -457,10 +454,6 @@ class MonthGrid(QWidget):
                 p.setOpacity(0.92)
                 _chip(p, QRectF(self._drag_pos.x() - cw / 2 + 3, self._drag_pos.y() - 9, cw - 6, 18), x, pal, self.font(), hover=True)
                 p.setOpacity(1.0)
-        p.setClipping(False)
-        p.setPen(QPen(line, 1))
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        p.drawRoundedRect(QRectF(0.5, 0.5, W - 1, H - 1), _rr(12), _rr(12))
 
 
 class TimeGrid(QWidget):
@@ -778,11 +771,13 @@ class TimeGrid(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         W = self.width()
-        p.fillRect(self.rect(), QColor(pal["panel"]))
+        p.fillRect(self.rect(), QColor(pal["bg"]))
         dates = self.dates()
         n = len(dates)
         cw = self._cw()
         line = QColor(pal["line"])
+        vline = QColor(pal["line"])
+        vline.setAlphaF(0.55)
         today = dt.date.today()
         top = self._top()
         sv = self._scroll()
@@ -792,13 +787,9 @@ class TimeGrid(QWidget):
         for i, d in enumerate(dates):
             x = self._col_x(i)
             self._cols.append((QRectF(x, 0, cw, self.height()), d))
-            if jalali.weekday_index(d) == 6:
-                p.fillRect(QRectF(x, HEAD_H, cw, self.height() - HEAD_H), QColor(pal["panel2"]))
             if d == pg.selected and n > 1:
-                s = QColor(pal["text"])
-                s.setAlphaF(0.04)
-                p.fillRect(QRectF(x, HEAD_H, cw, self.height() - HEAD_H), s)
-            p.setPen(QPen(line, 1))
+                p.fillRect(QRectF(x, HEAD_H, cw, self.height() - HEAD_H), QColor(pal["panel"]))
+            p.setPen(QPen(vline, 1))
             p.drawLine(QPointF(x, 0), QPointF(x, self.height()))
         # hover slot (a faint 15-minute cell under the pointer, so it is clear that drawing is possible)
         if self._hover_slot and not self._st:
@@ -876,10 +867,11 @@ class TimeGrid(QWidget):
             if d == today:
                 y = self._y_of(now.hour * 60 + now.minute)
                 x = self._col_x(i)
-                p.setPen(QPen(QColor(pal["danger"]), 1.6))
+                now_c = QColor(pal["accent"])                    # «now» is the accent everywhere (Today, Goals, here) - red means late
+                p.setPen(QPen(now_c, 1.6))
                 p.drawLine(QPointF(x, y), QPointF(x + cw, y))
                 p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(QColor(pal["danger"]))
+                p.setBrush(now_c)
                 p.drawEllipse(QPointF(x + cw - 3, y), 4, 4)
                 lab = fa(now.strftime("%H:%M"))
                 lf = QFont(fsmall)
@@ -888,21 +880,17 @@ class TimeGrid(QWidget):
                 lw_ = QFontMetrics(lf).horizontalAdvance(lab) + 10
                 pill = QRectF(W - GUTTER + (GUTTER - 8 - lw_) / 2 + 2, y - 8, lw_, 16)
                 p.drawRoundedRect(pill, 8, 8)
-                p.setPen(QColor(pal["ink"] if QColor(pal["danger"]).lightness() > 150 else "#ffffff"))
+                p.setPen(QColor(pal["ink"]))
                 p.drawText(pill, Qt.AlignmentFlag.AlignCenter, lab)
                 p.setFont(fsmall)
         # sticky header: weekday titles + the all-day strip stay put while the hours scroll under them
         p.save()
         p.translate(0, sv)
-        p.fillRect(QRectF(0, 0, W, top), QColor(pal["panel"]))
+        p.fillRect(QRectF(0, 0, W, top), QColor(pal["bg"]))
         for i, d in enumerate(dates):
             x = self._col_x(i)
-            if jalali.weekday_index(d) == 6:
-                p.fillRect(QRectF(x, 0, cw, top), QColor(pal["panel2"]))
-            elif d == pg.selected and n > 1:
-                s = QColor(pal["text"])
-                s.setAlphaF(0.04)
-                p.fillRect(QRectF(x, HEAD_H, cw, top - HEAD_H), s)
+            if d == pg.selected and n > 1:
+                p.fillRect(QRectF(x, HEAD_H, cw, top - HEAD_H), QColor(pal["panel"]))
             jd = jalali.date_to_due(d)
             p.setFont(fsmall)
             head = QRectF(x, 0, cw, HEAD_H)
@@ -914,7 +902,7 @@ class TimeGrid(QWidget):
             else:
                 p.setPen(QColor(pal["danger"]) if jalali.weekday_index(d) == 6 else QColor(pal["text"]))
             p.drawText(head, Qt.AlignmentFlag.AlignCenter, f"{jalali.WEEKDAYS_FA[jalali.weekday_index(d)]} {fa(jd['jd'])}")
-            p.setPen(QPen(line, 1))
+            p.setPen(QPen(vline, 1))
             p.drawLine(QPointF(x, 0), QPointF(x, top))
         p.setPen(QPen(line, 1))
         p.drawLine(0, HEAD_H, W, HEAD_H)
@@ -950,6 +938,16 @@ class TimeGrid(QWidget):
         p.restore()
 
 
+class _Rail(QWidget):
+    """The side column: no card, just a hairline on the edge that faces the grid."""
+
+    def paintEvent(self, _e) -> None:  # noqa: N802
+        p = QPainter(self)
+        p.setPen(QPen(QColor(_fpal(self)["line"]), 1))
+        x = self.width() - 1 if self.isRightToLeft() else 0          # the edge that faces the grid (the grid is first in the row)
+        p.drawLine(x, 4, x, self.height() - 4)
+
+
 class Segmented(RubberSegment):
     """Calendar view switcher (rubber thumb)."""
 
@@ -976,7 +974,8 @@ class YearView(QScrollArea):
         grid.setSpacing(12)
         self.months: list[MiniMonth] = []
         for m in range(12):
-            f, r = card()
+            f = QWidget()                                          # twelve months on the page itself, not twelve cards
+            r = QVBoxLayout(f)
             r.setContentsMargins(10, 8, 10, 6)
             mm = MiniMonth(lambda d: len(page.filtered(d)), page.jy, m + 1, page.selected, compact=True)
             mm.picked.connect(self.picked)
@@ -1038,10 +1037,9 @@ class CalendarPage(QWidget):
         self.nav.today.connect(self._today)
         self.nav.next.connect(lambda: self._shift(1))
         self.nav.setToolTip("قبلی PageUp  ·  امروز T  ·  بعدی PageDown")
-        self.print_btn = button("پرینت", slot=self._print_menu)
-        self.print_btn.setToolTip("چاپ یا ذخیره PDF روز، هفته یا ماه  Ctrl+P")
-        self.print_btn.setIcon(icons.icon("print", PALETTES[ctx.theme]["muted"], 16))
-        self.print_btn.setFixedHeight(38)
+        from .fx_widgets import IconToolButton
+        self.print_btn = IconToolButton("print", "چاپ یا ذخیره PDF روز، هفته یا ماه  Ctrl+P", variant="ghost")
+        self.print_btn.clicked.connect(lambda _=False: self._print_menu())
         for b in (self.print_btn, self.nav):
             bar.addWidget(b)
         left.addLayout(bar)
@@ -1099,14 +1097,17 @@ class CalendarPage(QWidget):
             g.retime.connect(self._retime)
             g.toggle_done.connect(self._toggle_done)
 
-        f, r = card()
+        f = _Rail()
+        r = QVBoxLayout(f)
+        r.setContentsMargins(0, 4, 16, 0)
+        r.setSpacing(10)
         self.mini = MiniMonth(lambda d: len(self.filtered(d)), self.jy, self.jm, self.selected)
         self.mini.picked.connect(self._select)
         r.addWidget(self.mini)
         self.day_lb = label("", "H2")
         r.addWidget(self.day_lb)
         self.day_list = EmptyList("calendar", "برای این روز چیزی نیست", "با دکمه‌ی پایین یک تسک اضافه کن.")
-        self.day_list.setItemDelegate(TaskRowDelegate(self.day_list))
+        self.day_list.setItemDelegate(DayRowDelegate(self.day_list))
         self.day_list.setFrameShape(QFrame.Shape.NoFrame)
         self.day_list.setStyleSheet("QListWidget { background: transparent; border: none; }")
         self.day_list.setMouseTracking(True)
@@ -1117,7 +1118,7 @@ class CalendarPage(QWidget):
         self.day_list.itemChanged.connect(self._toggled)
         self.day_list.itemDoubleClicked.connect(lambda it: ctx.edit_task_id(it.data(UR)))
         r.addWidget(self.day_list, 1)
-        r.addWidget(button("＋ تسک برای این روز", "Primary", lambda: ctx.new_task(jalali.date_to_due(self.selected))))
+        r.addWidget(button("＋ تسک برای این روز", "", lambda: ctx.new_task(jalali.date_to_due(self.selected))))
         f.setMinimumWidth(268)
         f.setMaximumWidth(320)
         root.addWidget(f, 1)
@@ -1492,7 +1493,6 @@ class CalendarPage(QWidget):
         j = jalali.date_to_due(self.selected)
         self.jy, self.jm = j["jy"], j["jm"]
         self.seg.theme = self.ctx.theme
-        self.print_btn.setIcon(icons.icon("print", _pal(self.ctx.theme)["muted"], 16))
         self.seg.set_index(self.view)
         if self.view == 0:
             self.title_lb.setText(f"{jalali.MONTHS_FA[self.jm - 1]} {fa(self.jy)}")

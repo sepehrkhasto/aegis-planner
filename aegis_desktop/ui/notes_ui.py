@@ -249,9 +249,9 @@ class FormatBar(QWidget):
         self.size_ = size
         self._buttons: dict[str, FlatIconButton] = {}
         self._lay = QHBoxLayout(self)
-        self._lay.setContentsMargins(8, 5, 8, 5)
+        self._lay.setContentsMargins(6, 3, 6, 3)
         self._lay.setSpacing(2)
-        self.setFixedHeight(size + 12)
+        self.setFixedHeight(size + 8)
 
     def add_tool(self, key: str, icon_name: str, tip: str, *, checkable: bool = False, danger: bool = False) -> FlatIconButton:
         b = FlatIconButton(icon_name, tip, self.size_, self, danger=danger)
@@ -285,9 +285,9 @@ class FormatBar(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
-        p.setPen(QPen(QColor(pal["line"]), 1))
-        p.setBrush(alpha(pal["panel"], 1.0))
-        p.drawRoundedRect(r, rr(14), rr(14))
+        p.setPen(Qt.PenStyle.NoPen)                                   # a soft strip on the page, no frame
+        p.setBrush(alpha(pal["hover"], 0.7))
+        p.drawRoundedRect(r, rr(11), rr(11))
 
 
 class _Sep(QWidget):

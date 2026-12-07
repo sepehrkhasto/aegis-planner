@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
-from PyQt6.QtCore import QRectF, Qt, QTimer
-from PyQt6.QtGui import QColor, QFont, QPainter
+from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer
+from PyQt6.QtGui import QColor, QFont, QPainter, QPen
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QScrollArea, QVBoxLayout, QWidget
 
 from .. import __version__
@@ -29,6 +29,32 @@ class Note(NamedTuple):
 KINDS = (("added", "تازه"), ("improved", "بهتر شد"), ("fixed", "رفع شد"))
 
 CHANGES: dict[str, list] = {
+    "3.1.0": [
+        Note("added", "ویرایشگر غنی یادداشت",
+             "فاصلهٔ خط ۱٫۹ و جهت و تراز جدا برای هر پاراگراف: خط انگلیسی وسط یادداشت فارسی چپ‌چین و چپ‌به‌راست می‌شود. یادداشت‌های قبلی بدون تغییر باز می‌شوند."),
+        Note("added", "شبکهٔ رنگی با نور اشارهگر",
+             "همان شبکهٔ چهارخانهٔ رنگی صفحهٔ ورود حالا پشت صفحه‌ها و حالت‌های خالی هم هست؛ هر خانه رنگ خودش را دارد."),
+        Note("improved", "صفحهٔ ورود و قفل تازه",
+             "کارت شیشه‌ای و قفل مدرن، با همان رمزنگاری قبلی."),
+        Note("added", "اعتماد: ببین چه ذخیره می‌شود",
+             "در تنظیمات، آنچه می‌نویسی کنار آنچه روی دیسک ذخیره می‌شود (رمزنگاری‌شده) نشان داده می‌شود.", "themes"),
+    ],
+    "3.0.0": [
+        Note("improved", "ظاهر تازه، یک‌دست در همهٔ برنامه",
+             "همهٔ صفحه‌ها و فرم‌ها با یک زبان طراحی از نو ساخته شدند: سطوح شناور، نور ملایم، فاصله‌ها و گوشه‌های هماهنگ. هیچ داده‌ای تغییر نکرد.",
+             "themes"),
+        Note("added", "نوار کناری شیشه‌ای و نشان تازه",
+             "نوار کناری حالا یک سطح شناور است. نشان برنامه «قله» شد و نوشتهٔ AEGIS با فونت Inter."),
+        Note("added", "شش تم",
+             "سه تم تیره (Noir، Midnight، Sage Forest) و سه تم روشن (Porcelain، Ivory، Navy Snow). تم قدیمی‌ات خودکار به نزدیک‌ترین تم تازه می‌رود.",
+             "themes"),
+        Note("added", "نقشهٔ راه اهداف، تایم‌لاین امروز و کانبان تازه",
+             "اهداف نمای نقشهٔ راه دارند، صفحهٔ امروز یک خط زمانی از روزت، و کانبان کشیدن و رها کردن روان با سقف کار در حال انجام."),
+        Note("improved", "شروع کوتاه‌تر",
+             "افتتاحیه حالا فقط همان بک‌گراند رنگی برند است، حدود یک و نیم ثانیه و بدون فیلم (دفعه‌های بعد هم همین). با Esc یا «کاهش حرکت» رد می‌شود. درهای خزانه هم کوتاه‌تر شدند."),
+        Note("improved", "حرکت آرام‌تر",
+             "همهٔ انیمیشن‌ها یک زبان دارند و با گزینهٔ «کاهش حرکت» خاموش می‌شوند."),
+    ],
     "2.11.10": [
         Note("improved", "ویرایش هدف و عادت در صفحهٔ کامل",
              "هدف و عادت هم مثل تسک در یک صفحهٔ تمام‌عرض ویرایش می‌شوند؛ با Ctrl+Enter ذخیره کن و اگر چیزی نوشته باشی، پیش از دور ریختن می‌پرسد.", "forms"),
@@ -214,6 +240,16 @@ def notes_for(version: str) -> list[str]:
     return [e.title if not e.detail else f"{e.title}: {e.detail}" for e in entries_for(version)]
 
 
+KIND_HUE = {"added": 160.0, "improved": 237.0, "fixed": 85.0}              # a colour per kind, from the brand's nine
+
+
+def _kind_color(kind: str, pal: dict) -> QColor:
+    from .semantic import _oklch
+    dark = QColor(pal["bg"]).lightness() < 128
+    h = KIND_HUE.get(kind)
+    return QColor(_oklch(0.76 if dark else 0.55, 0.15, h)) if h is not None else QColor(pal["muted"])
+
+
 class _Dot(QWidget):
     def __init__(self, key: str):
         super().__init__()
@@ -222,27 +258,111 @@ class _Dot(QWidget):
 
     def paintEvent(self, _e) -> None:  # noqa: N802
         from .fx_widgets import _fpal
-        pal = _fpal(self)
-        col = {"added": pal["accent"], "improved": pal["accent2"], "fixed": pal["ok"]}.get(self.key, pal["muted"])
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor(col))
+        p.setBrush(_kind_color(self.key, _fpal(self)))
         p.drawEllipse(QRectF(1, 8, 7, 7))
 
 
-class _Row(QWidget):
-    """One change: a bold title, a quiet line under it and - when there is something to look at - «نشانم بده»."""
+class _Hero(QWidget):
+    """The top of the card: the brand grid (lit by the pointer), the version in large type and what is inside, as chips."""
+    H = 142
+
+    def __init__(self, version: str, counts: list[tuple[str, str, int]]):
+        super().__init__()
+        from .grid_glow import GridGlow
+        self.version, self.counts = version, counts
+        self.setFixedHeight(self.H)
+        self.grid = GridGlow(self, cell=22, mask="corner", strength=1.0)
+
+    def paintEvent(self, _e) -> None:  # noqa: N802
+        from . import brand
+        from .fx_widgets import _fpal
+        from .semantic import HUES, _oklch
+        from PyQt6.QtGui import QLinearGradient, QPainterPath
+        pal = _fpal(self)
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+        clip = QPainterPath()
+        clip.addRoundedRect(r, 16, 16)
+        p.setClipPath(clip)
+        p.fillRect(self.rect(), QColor(pal["panel2"]))
+        self.grid.paint(p, QRectF(self.rect()), pal)
+        wash = QLinearGradient(r.topRight(), r.bottomLeft())                       # a breath of colour from the reading corner
+        c0 = QColor(_oklch(0.72, 0.16, HUES[6]))
+        c0.setAlphaF(0.10)
+        wash.setColorAt(0.0, c0)
+        wash.setColorAt(0.7, QColor(0, 0, 0, 0))
+        p.fillRect(self.rect(), wash)
+        p.setClipping(False)
+        p.setPen(QPen(QColor(pal["line"]), 1))
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawRoundedRect(r, 16, 16)
+        rtl = self.isRightToLeft()
+        x = r.right() - 22 if rtl else r.left() + 22
+        tile = QRectF(x - 44 if rtl else x, 20, 44, 44)
+        brand.paint_mark(p, tile, pal)
+        tx = tile.left() - 14 if rtl else tile.right() + 14
+        f = brand.display_font(30, True, 0.5)
+        p.setFont(f)
+        p.setPen(QColor(pal["text"]))
+        ver = fa(self.version)
+        w = max(240.0, r.width() - 100)
+        box = QRectF(tx - w, 14, w, 40) if rtl else QRectF(tx, 14, w, 40)
+        p.drawText(box, (Qt.AlignmentFlag.AlignRight if rtl else Qt.AlignmentFlag.AlignLeft) | Qt.AlignmentFlag.AlignVCenter, ver)
+        f2 = QFont(self.font())
+        f2.setPointSizeF(max(9.0, f2.pointSizeF()))
+        p.setFont(f2)
+        p.setPen(QColor(pal["muted"]))
+        box2 = QRectF(tx - w, 52, w, 22) if rtl else QRectF(tx, 52, w, 22)
+        p.drawText(box2, (Qt.AlignmentFlag.AlignRight if rtl else Qt.AlignmentFlag.AlignLeft) | Qt.AlignmentFlag.AlignVCenter,
+                   "تازه‌های این نسخه")
+        hair = QLinearGradient(r.left() + 22, 0, r.right() - 22, 0)                # the nine-hue hairline of the brand
+        for i, h in enumerate(HUES):
+            hair.setColorAt(i / (len(HUES) - 1), QColor(_oklch(0.72, 0.15, h)))
+        p.setPen(QPen(hair, 1.4))
+        p.drawLine(QPointF(r.left() + 22, 88), QPointF(r.right() - 22, 88))
+        cx = r.right() - 22 if rtl else r.left() + 22                              # the chips: «۳ تازه · ۲ بهتر شد…»
+        fm = f2
+        fm.setPointSizeF(max(8.5, fm.pointSizeF() - 0.5))
+        p.setFont(fm)
+        for kind, name, n in self.counts:
+            txt = f"{fa(n)}  {name}"
+            wch = p.fontMetrics().horizontalAdvance(txt) + 34
+            chip = QRectF(cx - wch if rtl else cx, 100, wch, 26)
+            col = _kind_color(kind, pal)
+            fill = QColor(col)
+            fill.setAlphaF(0.14)
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(fill)
+            p.drawRoundedRect(chip, 13, 13)
+            p.setBrush(col)
+            p.drawEllipse(QPointF(chip.right() - 13 if rtl else chip.left() + 13, chip.center().y()), 3.2, 3.2)
+            p.setPen(QColor(pal["text"]))
+            p.drawText(chip.adjusted(0 if rtl else 22, 0, -22 if rtl else 0, 0),
+                       (Qt.AlignmentFlag.AlignRight if rtl else Qt.AlignmentFlag.AlignLeft) | Qt.AlignmentFlag.AlignVCenter, txt)
+            cx += -(wch + 8) if rtl else (wch + 8)
+
+
+class _Row(QFrame):
+    """One change as a quiet card: a coloured edge for its kind, a bold title, a line under it and - when there is something
+    to look at - «نشانم بده»."""
     def __init__(self, note: Note, show):
         super().__init__()
+        self.note = note
+        self.setObjectName("WnCard")
+        self._k = 1.0
         lay = QHBoxLayout(self)
-        lay.setContentsMargins(0, 4, 0, 4)
+        lay.setContentsMargins(18, 12, 14, 12)
         lay.setSpacing(12)
         col = QVBoxLayout()
-        col.setSpacing(2)
+        col.setSpacing(3)
         t = QLabel(note.title)
         f = QFont(t.font())
         f.setWeight(QFont.Weight.DemiBold)
+        f.setPointSizeF(f.pointSizeF() + 0.5)
         t.setFont(f)
         t.setWordWrap(True)
         col.addWidget(t)
@@ -254,9 +374,25 @@ class _Row(QWidget):
             b.setToolTip("همین‌جا را روی خود برنامه نشان می‌دهد")
             lay.addWidget(b, 0, Qt.AlignmentFlag.AlignTop)
 
+    def paintEvent(self, _e) -> None:  # noqa: N802
+        from .fx_widgets import _fpal
+        pal = _fpal(self)
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+        base = QColor(pal["panel"])
+        p.setBrush(base)
+        p.setPen(QPen(QColor(pal["line"]), 1))
+        p.drawRoundedRect(r, 12, 12)
+        col = _kind_color(self.note.kind, pal)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(col)
+        x = r.right() - 3.5 if self.isRightToLeft() else r.left() + 0.5
+        p.drawRoundedRect(QRectF(x, r.top() + 12, 3, r.height() - 24), 1.5, 1.5)
+
 
 class WhatsNew(MotionDialog):
-    MAX_H = 660
+    MAX_H = 700
 
     def __init__(self, win, version: str = __version__):
         super().__init__(win)
@@ -264,15 +400,18 @@ class WhatsNew(MotionDialog):
         self._pending: str | None = None
         self.setWindowTitle("تازه‌ها")
         self.setProperty("theme", win.theme)
-        self.setFixedWidth(600)
+        self.setFixedWidth(640)
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(30, 24, 30, 20)
-        lay.setSpacing(6)
-        t = label(f"تازه‌های نسخه‌ی {fa(version)}", "H1")
-        lay.addWidget(t)
+        lay.setContentsMargins(26, 24, 26, 20)
+        lay.setSpacing(8)
+        entries = entries_for(version)
+        counts = [(k, name, sum(1 for e in entries if e.kind == k)) for k, name in KINDS]
+        counts = [c for c in counts if c[2]]
+        self.hero = _Hero(version, counts)
+        lay.addWidget(self.hero)
         self.sub = label("چه چیزی اضافه شد، چه چیزی بهتر شد و چه چیزی درست شد - و از کجا می‌شود دیدش.", "Muted", True)
         lay.addWidget(self.sub)
-        lay.addSpacing(6)
+        lay.addSpacing(4)
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
         self.scroll.setFrameShape(QFrame.Shape.NoFrame)
@@ -283,9 +422,8 @@ class WhatsNew(MotionDialog):
         body.setStyleSheet("QWidget#WnBody { background: transparent; }")
         bl = QVBoxLayout(body)
         bl.setContentsMargins(0, 0, 8, 0)
-        bl.setSpacing(2)
+        bl.setSpacing(8)
         self.rows: list[_Row] = []
-        entries = entries_for(version)
         for kind, name in KINDS:
             items = [e for e in entries if e.kind == kind]
             if not items:
@@ -299,7 +437,7 @@ class WhatsNew(MotionDialog):
             h.setFont(f)
             head.addWidget(h)
             head.addStretch(1)
-            bl.addSpacing(8)
+            bl.addSpacing(6)
             bl.addLayout(head)
             for e in items:
                 r = _Row(e, self._show)
@@ -322,9 +460,31 @@ class WhatsNew(MotionDialog):
         row.addStretch(1)
         lay.addLayout(row)
         body.adjustSize()
-        want = body.sizeHint().height() + 150
+        want = body.sizeHint().height() + self.hero.H + 170
         scr = win.screen().availableGeometry().height() if win.screen() else 900
-        self.setFixedHeight(max(300, min(self.MAX_H, scr - 90, want)))
+        self.setFixedHeight(max(360, min(self.MAX_H, scr - 90, want)))
+        self._stagger = []
+
+    def showEvent(self, e) -> None:  # noqa: N802
+        super().showEvent(e)
+        self._enter_cards()
+
+    def _enter_cards(self) -> None:
+        """The cards rise in one after the other (fade and a few pixels); with Reduce motion they are simply there."""
+        from PyQt6.QtCore import QVariantAnimation
+        from PyQt6.QtWidgets import QGraphicsOpacityEffect
+        from .anim import MOTION
+        if not MOTION[0]:
+            return
+        for i, r in enumerate(self.rows[:9]):
+            eff = QGraphicsOpacityEffect(r)
+            eff.setOpacity(0.0)
+            r.setGraphicsEffect(eff)
+            an = QVariantAnimation(r, duration=260, startValue=0.0, endValue=1.0)
+            an.valueChanged.connect(lambda v, e=eff: e.setOpacity(float(v)))
+            an.finished.connect(lambda r=r: r.setGraphicsEffect(None))
+            QTimer.singleShot(60 + 55 * i, an.start)
+            self._stagger.append(an)
 
     # ---- «نشانم بده»
     def _show(self, key: str) -> None:

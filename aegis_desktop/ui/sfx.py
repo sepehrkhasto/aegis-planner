@@ -95,18 +95,13 @@ def play(name: str) -> bool:
 
 
 # ------------------------------------------------------------------------------------------- the film's soundtrack ---
-# One pre-mixed 20-second track for the opening film (ui/overture.py): a low pad that swells shot by shot, a soft pulse
-# on the beat the film's dial moves to, a whoosh into every cut, small ticks when the demo ticks tasks, a metal clunk when
-# the padlock closes and a three-note bloom at the end. It is ONE buffer because ``winsound`` plays a single sound at a
-# time, so separate effects would cut each other off. It is synthesised once, in a background thread, and cached.
-BPM = 75
-BEAT = 60.0 / BPM
-FILM_SECONDS = 20.8
-FILM_GAIN = 0.34
+# One pre-mixed 2.2-second track for the opening (ui/overture.py, Phase 07): a low pad that swells with the colour ring, a
+# rising whoosh as the ring runs out, and two soft notes as it crosses. It is ONE
+# buffer because ``winsound`` plays a single sound at a time. It is synthesised once, in a background thread, and cached.
+FILM_SECONDS = 2.2
+FILM_GAIN = 0.30
 _film: dict = {"wav": None, "busy": False}
-FILM_CUTS = (3.2, 8.0, 14.0, 17.4)
-FILM_TICKS = tuple(8.0 + 0.65 + 1.2 + i * 0.8 + 0.3 for i in range(4))
-FILM_CLUNK = 15.75
+FILM_RING = 0.10                     # the colour ring starts
 
 
 def _env(i: int, n: int, a: float, r: float) -> float:
@@ -138,7 +133,7 @@ def build_film() -> bytes:
         inc = [tau * f / RATE for f in freqs]
         out = []
         for i in range(m):
-            e = _env(i, m, swell, 0.35)
+            e = _env(i, m, swell, 0.45)
             v = 0.0
             for k in range(len(freqs)):
                 ph[k] += inc[k] * (1 + 0.0015 * math.sin(i / RATE * 0.9 + k))
@@ -146,63 +141,18 @@ def build_film() -> bytes:
             out.append(gain * e * e * v / len(freqs))
         add(t0, out)
 
-    pad(0.0, 3.4, (65.41, 98.0, 130.81), 0.8, 0.85)                                  # C2 G2 C3: the dark before the light
-    pad(3.0, 5.2, (65.41, 98.0, 130.81, 196.0, 261.63), 0.9, 0.25)                    # the emblem
-    pad(7.8, 6.4, (55.0, 110.0, 164.81, 220.0, 329.63), 0.8, 0.15)                    # product: Am
-    pad(13.8, 4.0, (65.41, 98.0, 155.56, 196.0), 0.7, 0.25)                           # the lock: Cm
-    pad(17.2, 3.6, (65.41, 98.0, 130.81, 164.81, 196.0, 329.63), 1.0, 0.1)            # finale: C major, open
-
-    m = int(RATE * 3.2)                                                               # the rise into the first light
+    pad(0.0, 2.1, (65.41, 98.0, 130.81, 196.0), 0.8, 0.40)                           # C2 G2 C3 G3: open and calm
+    m = int(RATE * 1.2)                                                               # the rise that follows the ring outward
     ph, out = 0.0, []
     for i in range(m):
         x = i / m
-        ph += tau * (70 + 900 * x ** 3) / RATE
-        out.append(0.55 * x ** 2.2 * math.sin(ph))
-    add(0.0, out)
-
-    def boom(t0: float, gain: float) -> None:
-        m = int(RATE * 1.5)
-        out, ph = [], 0.0
-        for i in range(m):
-            tt = i / RATE
-            ph += tau * (46 + 70 * math.exp(-tt * 9)) / RATE
-            out.append(gain * (math.sin(ph) * math.exp(-tt * 2.6) + 0.18 * (rnd.random() * 2 - 1) * math.exp(-tt * 22)))
-        add(t0, out)
-
-    def whoosh(end: float, dur: float = 0.62, gain: float = 0.5) -> None:
-        m = int(RATE * dur)
-        y, out = 0.0, []
-        for i in range(m):
-            x = i / m
-            a = 0.015 + 0.55 * x ** 2
-            y += a * ((rnd.random() * 2 - 1) - y)
-            out.append(gain * math.sin(math.pi * x) ** 1.5 * y)
-        add(end - dur + 0.12, out)
-
-    def chime(t0: float, f: float, gain: float, ms: int = 1400) -> None:
-        add(t0, _tone(f, ms, 3.2, gain, 6))
-
-    boom(3.2, 0.9)
-    for c in FILM_CUTS[1:]:
-        whoosh(c)
-        boom(c, 0.28)
-    whoosh(3.2, 0.9, 0.35)
-    t = 3.2
-    while t < 17.4:                                                                   # the pulse the dial moves to
-        add(t, [0.34 * math.sin(tau * (52 + 60 * math.exp(-i / RATE * 28)) * i / RATE) * math.exp(-i / RATE * 9) for i in range(int(RATE * 0.28))])
-        if t > 8.0:
-            add(t + BEAT / 2, [0.05 * (rnd.random() * 2 - 1) * math.exp(-i / RATE * 90) for i in range(int(RATE * 0.05))])
-        t += BEAT
-    chime(4.9, 1046.5, 0.22)
-    chime(5.05, 1568.0, 0.16)
-    for k, tt in enumerate(FILM_TICKS):
-        add(tt, _tone(1500 + 120 * k, 60, 90, 0.42))
-    add(FILM_CLUNK, [0.8 * math.sin(tau * 150 * i / RATE) * math.exp(-i / RATE * 20) + 0.4 * (rnd.random() * 2 - 1) * math.exp(-i / RATE * 140)
-                     for i in range(int(RATE * 0.35))])
-    add(FILM_CLUNK + 0.02, _tone(3100, 90, 70, 0.3))
-    chime(FILM_CLUNK + 0.2, 1318.5, 0.18, 1800)
-    for k, f in enumerate((523.25, 783.99, 1046.5, 1318.5)):                          # the bloom of the finale
-        chime(17.4 + 0.12 * k, f, 0.24, 2600)
+        ph += tau * (180 + 1500 * x ** 2.4) / RATE
+        out.append(0.34 * math.sin(math.pi * x) ** 1.4 * math.sin(ph))
+    add(FILM_RING, out)
+    m = int(RATE * 0.5)                                                               # one soft hit as the colour leaves
+    add(FILM_RING, [0.38 * math.sin(tau * (50 + 70 * math.exp(-i / RATE * 26)) * i / RATE) * math.exp(-i / RATE * 8) for i in range(m)])
+    for k, f in enumerate((783.99, 1046.5)):                                          # two soft notes as the ring crosses the screen
+        add(0.85 + 0.12 * k, _tone(f, 1100, 3.4, 0.16, 6))
     peak = max(1e-9, max(abs(x) for x in buf))
     pcm = struct.pack("<%dh" % n, *[int(max(-1.0, min(1.0, x / peak * FILM_GAIN)) * 32767) for x in buf])
     bio = io.BytesIO()

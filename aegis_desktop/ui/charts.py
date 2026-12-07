@@ -14,6 +14,7 @@ from ..core.jalali import fa
 from .theme import AL_L, AL_R
 from .theme import rr as _rad
 from .theme import PALETTES
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
 
 CHART = ["#6a7c9f", "#9fadc7", "#61667d", "#799db1", "#4a5d80", "#99b6b2"]   # Falcon monochrome blue-gray
 
@@ -22,6 +23,36 @@ def _motion() -> bool:
     from .anim import MOTION
     return bool(MOTION[0])
 
+
+
+def monotone_path(pts) -> QPainterPath:
+    """A smooth line through ``pts`` that never overshoots (monotone cubic, Fritsch-Carlson; Phase 06.5).
+    The old curve held both handles flat, so a jump drew an S with a shelf; this one keeps natural slopes, never dips below
+    a zero day and never peaks above the highest value."""
+    n = len(pts)
+    path = QPainterPath(pts[0])
+    if n < 3:
+        for q in pts[1:]:
+            path.lineTo(q)
+        return path
+    xs = [q.x() for q in pts]
+    ys = [q.y() for q in pts]
+    h = [xs[i + 1] - xs[i] for i in range(n - 1)]
+    d = [(ys[i + 1] - ys[i]) / h[i] if h[i] else 0.0 for i in range(n - 1)]
+    m = [d[0]] + [0.0 if d[i - 1] * d[i] <= 0 else (d[i - 1] + d[i]) / 2 for i in range(1, n - 1)] + [d[-1]]
+    for i in range(n - 1):
+        if d[i] == 0:
+            m[i] = m[i + 1] = 0.0
+            continue
+        a, b = m[i] / d[i], m[i + 1] / d[i]
+        s2 = a * a + b * b
+        if s2 > 9:
+            t = 3 / s2 ** 0.5
+            m[i], m[i + 1] = t * a * d[i], t * b * d[i]
+    for i in range(n - 1):
+        dx = h[i] / 3
+        path.cubicTo(QPointF(xs[i] + dx, ys[i] + m[i] * dx), QPointF(xs[i + 1] - dx, ys[i + 1] - m[i + 1] * dx), pts[i + 1])
+    return path
 
 class ChartBase(QWidget):
     def _hover_in(self, n: int) -> None:
@@ -41,7 +72,7 @@ class ChartBase(QWidget):
         self._a.setEasingCurve(QEasingCurve(QEasingCurve.Type.OutCubic))
         self._a.valueChanged.connect(self._tick)
         self._tt = QVariantAnimation(self)                  # tooltip fade-in
-        self._tt.setDuration(140)
+        self._tt.setDuration(MS_MICRO)
         self._tt.setEasingCurve(QEasingCurve(QEasingCurve.Type.OutCubic))
         self._tt.valueChanged.connect(self._tt_tick)
         self._tt_p, self._tt_key = 1.0, None
@@ -200,12 +231,7 @@ class AreaChart(ChartBase):
 
     @staticmethod
     def _smooth(pts) -> QPainterPath:
-        path = QPainterPath(pts[0])
-        for i in range(1, len(pts)):
-            a, b = pts[i - 1], pts[i]
-            dx = (b.x() - a.x()) / 2.5
-            path.cubicTo(QPointF(a.x() + dx, a.y()), QPointF(b.x() - dx, b.y()), b)
-        return path
+        return monotone_path(pts)
 
     def mouseMoveEvent(self, e) -> None:  # noqa: N802
         if not self.data:

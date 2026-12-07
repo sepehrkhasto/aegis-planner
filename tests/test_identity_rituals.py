@@ -118,7 +118,7 @@ def _info(store):
     return cert.identity(store)
 
 
-@pytest.mark.parametrize("theme", ["noir", "ivory", "aegis-light", "midnight", "sage-linen"])
+@pytest.mark.parametrize("theme", ["noir", "ivory", "aegis-light", "midnight", "navy-snow"])
 def test_certificate_paints_in_every_theme_with_a_balanced_painter(qapp, store, theme):
     from aegis_desktop.ui.certificate import paint_certificate
     msgs = []
@@ -437,7 +437,7 @@ def test_ambient_does_not_swallow_the_mouse(qtbot):
 
 def test_window_has_ambient_on_by_default_and_the_setting_toggles_it(win):
     setup_vault(win)
-    assert win.ambient.isVisible() and win.ambient.parent() is win.stack
+    assert win.ambient.isVisible() and win.ambient.parent() is win.shell       # Phase 06.1: the light covers the whole room
     win.set_pref("ambient", False)
     assert not win.ambient.isVisible()
     win.set_pref("ambient", True)
@@ -628,7 +628,7 @@ def test_stat_rows_format():
 def test_week_seal_paints_balanced_in_every_theme_and_direction(rtl_pair):
     from aegis_desktop.ui.weekseal import paint_week_seal
     d = logic.week_summary(_week_vault(dt.date.today(), [1, 2, 3, 0, 1, 5, 2]))
-    for name in ("noir", "aegis-light", "sunset"):
+    for name in ("noir", "aegis-light", "sage-forest"):
         msgs = []
         qInstallMessageHandler(lambda _m, _c, s: msgs.append(s))
         try:
@@ -767,7 +767,7 @@ def test_icon_cache_is_keyed_by_colour_so_a_theme_change_repaints(qapp):
 def test_theme_set_is_three_brand_themes_plus_thirteen_curated():
     from aegis_desktop.ui import themes_data as td
     assert td.DOTS == ["noir", "ivory", "aegis-light"]
-    assert len(td.ORDER) == len(set(td.ORDER)) == len(td.THEMES) == 16
+    assert len(td.ORDER) == len(set(td.ORDER)) == len(td.THEMES) == 6
     assert td.ORDER[0] == "noir" and td.DEFAULT == td.SIGNATURE == "noir"
     for gone in ("obsidian", "noir-emerald", "noir-rose", "aegis", "mint", "sky", "blush", "onyx", "graphite", "goldblack", "contrast"):
         assert gone not in td.THEMES, gone
@@ -889,7 +889,7 @@ def test_theme_picker_reflows_between_two_and_five_columns(qapp):
     from aegis_desktop.ui import themes_data as td
     from aegis_desktop.ui.settings_widgets import ThemeCard, ThemePicker
     pk = ThemePicker(td.THEMES, td.ORDER)
-    assert len(pk.cards) == 16 == len(td.THEMES)
+    assert len(pk.cards) == 6 == len(td.THEMES)
     assert [ThemePicker.columns_for(w) for w in (100, 312, 500, 700, 900, 1400)] == [2, 2, 3, 4, 5, 5]
     for width in (330, 480, 640, 760, 900, 1300):
         pk.resize(width, 400)
@@ -976,7 +976,7 @@ def test_a_primary_button_inside_a_settings_row_keeps_its_fill(win):
             lum = sum(img.pixelColor(x, y).lightness() for x in range(6, img.width() - 6, 3) for y in range(6, img.height() - 6, 3))
             n = len(range(6, img.width() - 6, 3)) * len(range(6, img.height() - 6, 3))
             assert lum / n > 120, (st.nav.items[i][0], b.text(), lum / n)          # the platinum fill is there, not the dark panel
-    st._goto(1)
+    st._goto([k for k, _t, _i in st.nav.items].index("backup"))
     QTest.qWait(80)
     forced = [b for b in st.findChildren(QPushButton) if b.text().startswith("خروجی رمز") and b.isVisibleTo(st)][0]
     forced.setObjectName("Primary")                                                  # even when it is the one that is promoted

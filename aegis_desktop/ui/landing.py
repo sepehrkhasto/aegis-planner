@@ -18,6 +18,7 @@ from PyQt6.QtWidgets import QApplication, QFrame, QWidget
 from .theme import AL_R
 from .theme import rr as _rad
 from .theme import PALETTES
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
 
 
 
@@ -61,7 +62,7 @@ class ParticleText(QWidget):
         p = QPainter(img)
         p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
         from .brand import display_font
-        f = display_font(20)                                   # Cormorant Garamond Bold: the brand's display caps
+        f = display_font(20)                                   # Inter Medium: the brand display (Phase 05.5) caps
         size = int(min(h * 0.86, w * 0.9 / max(1, len(self.text)) * 1.5))
         f.setPixelSize(max(20, size))
         f.setLetterSpacing(QFont.SpacingType.PercentageSpacing, 118)
@@ -223,15 +224,19 @@ class BorderGlow(QFrame):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         r = QRectF(self.rect()).adjusted(1, 1, -1, -1)
+        dark = QColor(pal["bg"]).lightness() < 128
+        rad = min(self.radius, _rad(self.radius * 0.9))
+        glass = QColor(pal["panel"])                     # Phase 09: glass - the grid runs faintly under the card
+        glass.setAlphaF(0.80 if dark else 0.88)
         p.setPen(QPen(QColor(pal["line"]), 1))
-        p.setBrush(QColor(pal["panel"]))
-        p.drawRoundedRect(r, min(self.radius, _rad(self.radius * 0.9)), min(self.radius, _rad(self.radius * 0.9)))
+        p.setBrush(glass)
+        p.drawRoundedRect(r, rad, rad)
+        p.setPen(QPen(QColor(255, 255, 255, 40 if dark else 150), 1))          # the 1 px light on the top edge
+        p.drawLine(QPointF(r.left() + rad, r.top() + 0.5), QPointF(r.right() - rad, r.top() + 0.5))
         from . import brand
         from PyQt6.QtGui import QPainterPath
         clip = QPainterPath()
         clip.addRoundedRect(r, min(self.radius, _rad(self.radius * 0.9)), min(self.radius, _rad(self.radius * 0.9)))
-        brand.paint_grain(p, r, pal, 1.0, clip)
-        brand.paint_crest(p, QRectF(self.rect()), pal, inset=12, arm=11, alpha=120)
         if self._k > 0.01:
             g = QRadialGradient(self._cur, 150)
             for i, col in enumerate((pal["hi"], pal["acc_text"], pal["accent"])):
@@ -340,10 +345,10 @@ class WarmTooltips(QObject):
         self.close_timer.timeout.connect(self._close)
         self.warm_until = 0.0
         self.glide = QPropertyAnimation(self.bubble, b"pos", self)
-        self.glide.setDuration(260)
-        self.glide.setEasingCurve(QEasingCurve.Type.OutBack)
+        self.glide.setDuration(MS_PANEL)
+        self.glide.setEasingCurve(QEasingCurve.Type.OutCubic)
         self.fade = QPropertyAnimation(self.bubble, b"windowOpacity", self)
-        self.fade.setDuration(140)
+        self.fade.setDuration(MS_MICRO)
         self.current: QWidget | None = None
         self.dark = True
         app.installEventFilter(self)
@@ -400,7 +405,7 @@ class WarmTooltips(QObject):
             self.glide.stop()
             self.glide.setStartValue(self.bubble.pos())
             self.glide.setEndValue(self.bubble.pos().__class__(x, y))
-            self.glide.setDuration(160)
+            self.glide.setDuration(MS_MICRO)
             self.glide.start()
             self.fade.stop()
             self.fade.setStartValue(0.0)
@@ -414,4 +419,4 @@ class WarmTooltips(QObject):
         self.current = None
         self.pending = None
         self.warm_until = time.monotonic() + self.WARM / 1000
-        self.glide.setDuration(260)
+        self.glide.setDuration(MS_PANEL)

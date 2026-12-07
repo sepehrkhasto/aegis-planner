@@ -12,13 +12,14 @@ import re
 import time
 
 from PyQt6.QtCore import QEasingCurve, QPoint, QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import (QBrush, QColor, QFont, QFontMetrics, QLinearGradient, QPainter, QPainterPath, QPen, QPolygonF, QTextCharFormat,
+from PyQt6.QtGui import (QBrush, QColor, QFont, QFontMetrics, QLinearGradient, QPainter, QPainterPath, QPen, QPolygonF, QTextBlockFormat, QTextCharFormat, QTextCursor,
                          QTextLayout, QTextOption)
-from PyQt6.QtWidgets import QPlainTextEdit, QSizePolicy, QTextEdit, QToolTip, QWidget
+from PyQt6.QtWidgets import QSizePolicy, QTextEdit, QToolTip, QWidget
 
 from ..core import jalali
 from . import icons, micro
-from .anim import MOTION, STRIPE_PERIOD, Ticker, mark_progress, marker_color, span_x, stripe_phase, stripe_watch, sweep_rect
+from .semantic import goal_color  # noqa: E402
+from .anim import MOTION, Ticker, mark_progress, marker_color, span_x, sweep_rect
 from .charts import CHART
 from .fx_widgets import _Anim, _fpal
 from .theme import AL_R, rr
@@ -43,12 +44,10 @@ def on_color(c: QColor | str) -> QColor:
     return QColor("#101114") if lum > 0.55 else QColor("#ffffff")
 
 
-def accent_for(key: str, pal: dict) -> QColor:
-    """A stable per-item colour picked from the active theme's chart palette (falls back to the accent)."""
-    lively = [c for c in CHART if QColor(c).hsvSaturation() > 60]     # a grey habit / goal would read as "disabled"
-    if not lively:
-        return QColor(pal["accent"])
-    return QColor(lively[sum(ord(ch) for ch in key) % len(lively)])
+def accent_for(key: str, pal: dict, explicit: str | None = None) -> QColor:
+    """The colour of a habit / goal: the slot stored on it, else a stable pick from its id (ui/semantic.py)."""
+    from .semantic import color_for
+    return color_for(key, pal, explicit)
 
 
 def tone_color(tone: str | QColor, pal: dict) -> QColor:
@@ -238,7 +237,7 @@ class KpiTile(QWidget):
         self._hl = HoverLight(self)
         self._roll = _Anim(self, 1.0, 460, QEasingCurve(QEasingCurve.Type.OutCubic))   # odometer roll on a value change
         self._roll_from = ""
-        self._pg = _Anim(self, 1.0, 800, QEasingCurve(QEasingCurve.Type.InOutQuad))      # glint along a bar that just grew
+        self._pg = _Anim(self, 1.0, 800, QEasingCurve(QEasingCurve.Type.InOutCubic))      # glint along a bar that just grew
         self._hold_until, self._pending = 0.0, None
         self._pulse = _Anim(self, 1.0, 620, QEasingCurve(QEasingCurve.Type.OutCubic))  # a ring leaves the glyph when a light lands
 
@@ -393,6 +392,111 @@ class KpiTile(QWidget):
         self._hl.paint(p, r, rad, pal)
 
 
+class DayStat(KpiTile):
+    """A figure that sits on the page instead of in a box (Today's header). Same API as ``KpiTile`` - ``set``, ``hold`` /
+    ``land`` for the travelling tick, ``anchor`` - so the motion and tests that target a tile keep working.
+
+    ``ring=True`` draws the day's progress as a thin ring with the figure inside it (the one-ring summary studied in
+    Streak); otherwise a figure with its caption under it. Neutral by default: colour only for a non-zero warning
+    figure and a completed ring. No icon tile, no border, no hover light: it is information, not a control."""
+
+    RING = 46
+
+    def __init__(self, tone: str = "muted", ring: bool = False, parent=None):
+        super().__init__("check", tone, parent)
+        self.ring = ring
+        self._hl.stop()
+        self.setFixedHeight(56)
+        self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        self._w = 0
+
+    def enterEvent(self, e) -> None:  # noqa: N802  (no pointer light: a figure is not a control)
+        QWidget.enterEvent(self, e)
+
+    def leaveEvent(self, e) -> None:  # noqa: N802
+        QWidget.leaveEvent(self, e)
+
+    def sizeHint(self) -> QSize:  # noqa: N802
+        return QSize(self._width(), 56)
+
+    def _width(self) -> int:
+        fm = QFontMetrics(_font(self, -1.0))
+        cap = fm.horizontalAdvance(self.caption or "") + 4
+        if self.ring:
+            return self.RING + 12 + max(cap, 60)
+        return max(cap, 44) + (46 if self.spark else 0)
+
+    def set(self, value, caption, progress=None, delta=None, spark=None) -> None:  # noqa: D401 - same contract as KpiTile.set
+        super().set(value, caption, progress, delta, spark=spark)
+        w = self._width()
+        if w != self._w:
+            self._w = w
+            self.setFixedWidth(w)
+
+    def anchor(self) -> QPoint:
+        if self.ring:
+            return QPoint(int(self.width() - self.RING / 2), int(self.height() / 2))
+        return QPoint(int(self.width() - 14), 18)
+
+    def paintEvent(self, _e) -> None:  # noqa: N802
+        pal = _fpal(self)
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        shown = self._tick.shown()
+        zero = shown in ("۰", "0", "—", "")
+        warn = self.tone == "danger" and not zero
+        cap_f = _font(self, -1.0)
+        if self.ring:
+            d = float(self.RING)
+            ring = QRectF(self.width() - d - 1, (self.height() - d) / 2, d, d).adjusted(2, 2, -2, -2)
+            frac = max(0.0, min(1.0, self._p.value))
+            done = self.progress is not None and self.progress >= 0.999
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            p.setPen(QPen(QColor(pal["panel2"]), 3.0))
+            p.drawEllipse(ring)
+            if frac > 0.002:
+                arc = QPen(QColor(pal["ok"] if done else pal["text"]), 3.0)
+                arc.setCapStyle(Qt.PenCapStyle.RoundCap)
+                p.setPen(arc)
+                p.drawArc(ring, 90 * 16, int(-frac * 360 * 16))       # clockwise from the top
+            nf = _font(self, 3.0, True)
+            nf.setFeature(QFont.Tag("tnum"), 1)
+            p.setFont(nf)
+            p.setPen(QColor(pal["muted"] if zero else pal["text"]))
+            box = ring.adjusted(0, 1, 0, 1)
+            if self._roll.value < 1.0 and self._roll_from:
+                w = QFontMetrics(nf).horizontalAdvance(shown)
+                draw_roll(p, QRectF(box.center().x() - w / 2, box.top(), w, box.height()), self._roll_from, shown, self._roll.value)
+            else:
+                draw_num(p, box, Qt.AlignmentFlag.AlignCenter, shown)
+            p.setFont(cap_f)
+            p.setPen(QColor(pal["muted"]))
+            p.drawText(QRectF(0, 0, ring.left() - 10, self.height()), AL_R | Qt.AlignmentFlag.AlignVCenter, self.caption)
+        else:
+            nf = _font(self, 6.0, not zero)
+            nf.setFeature(QFont.Tag("tnum"), 1)
+            p.setFont(nf)
+            p.setPen(QColor(pal["danger"]) if warn else QColor(pal["muted"] if zero else pal["text"]))
+            nr = QRectF(0, 2, self.width(), 30)
+            if self._roll.value < 1.0 and self._roll_from:
+                draw_roll(p, nr, self._roll_from, shown, self._roll.value)
+            else:
+                draw_num(p, nr, AL_R | Qt.AlignmentFlag.AlignVCenter, shown)
+            if self.spark:
+                paint_tile_spark(p, QRectF(0, 8, 38, 18), self.spark, QColor(pal["muted"]), pal)
+            p.setFont(cap_f)
+            p.setPen(QColor(pal["muted"]))
+            p.drawText(QRectF(0, 34, self.width(), 18), AL_R | Qt.AlignmentFlag.AlignVCenter, self.caption)
+        if self._pulse.value < 1.0:                                  # the travelling tick landed here
+            k = self._pulse.value
+            c = QPoint(self.anchor())
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            p.setPen(QPen(alpha(pal["ok"], 0.7 * (1 - k)), 2.0 * (1 - k) + 0.6))
+            rad = 10 + k * 14
+            p.drawEllipse(QPointF(c), rad, rad)
+        p.end()
+
+
 # ------------------------------------------------------------------- rings ---
 class HabitRing(QWidget):
     """Round 'log today' button: outer arc = weekly goal progress, inner disc fills when today is logged."""
@@ -402,7 +506,7 @@ class HabitRing(QWidget):
         super().__init__(parent)
         self.color = color
         self._f = _Anim(self, prev[0] if prev else 0.0, 650, QEasingCurve(QEasingCurve.Type.OutCubic))
-        self._d = _Anim(self, prev[1] if prev else (1.0 if done else 0.0), 320, QEasingCurve(QEasingCurve.Type.OutBack))
+        self._d = _Anim(self, prev[1] if prev else (1.0 if done else 0.0), 320, QEasingCurve(QEasingCurve.Type.OutCubic))
         self._h = _Anim(self, 0, 140)
         self._down = False
         self.done = done
@@ -476,39 +580,47 @@ class HabitRing(QWidget):
 
 
 class GoalRing(QWidget):
-    """Large progress ring with the percentage in the middle."""
+    """Progress ring with the percentage in the middle. ``compact`` is the list-row size: a thin stroke, no caption."""
 
-    def __init__(self, frac: float, color: QColor, prev: float | None = None, parent=None):
+    def __init__(self, frac: float, color: QColor, prev: float | None = None, parent=None, compact: bool = False):
         super().__init__(parent)
         self.color = color
+        self.compact = compact
         self._f = _Anim(self, prev if prev is not None else 0.0, 900, QEasingCurve(QEasingCurve.Type.OutCubic))
         self._f.to(frac)
         self.target = frac
         self._glow = _Anim(self, 1.0 if (prev or 0.0) >= 0.999 else 0.0, 1500, QEasingCurve(QEasingCurve.Type.OutCubic))
         if frac >= 0.999 and (prev or 0.0) < 0.999:                  # the ring just closed: it flashes brand metal once
             self._f.a.finished.connect(lambda: self._glow.to(1.0))
-        self.setFixedSize(92, 92)
+        self.setFixedSize(*((54, 54) if compact else (92, 92)))
 
     def paintEvent(self, _e) -> None:  # noqa: N802
         pal = _fpal(self)
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        r = QRectF(8, 8, self.width() - 16, self.height() - 16)
+        sw = 4 if self.compact else 8                                   # stroke width
+        inset = 5 if self.compact else 8
+        r = QRectF(inset, inset, self.width() - 2 * inset, self.height() - 2 * inset)
         p.setBrush(Qt.BrushStyle.NoBrush)
-        p.setPen(QPen(alpha(self.color, 0.16), 8, cap=Qt.PenCapStyle.RoundCap))
+        p.setPen(QPen(alpha(self.color, 0.16), sw, cap=Qt.PenCapStyle.RoundCap))
         p.drawEllipse(r)
         f = max(0.0, min(1.0, self._f.value))
         full = self.target >= 0.999 and f >= 0.999
         g = self._glow.value if full else 0.0
         ring_col = mix(self.color, QColor(pal["accent2"]), min(1.0, g * 1.4)) if full else self.color
         if g > 0.0:                                                    # gold halo: bright at first, then a calm afterglow
-            for w, a in ((16, 0.10), (11, 0.16)):
+            for w, a in (((9, 0.10), (6, 0.16)) if self.compact else ((16, 0.10), (11, 0.16))):
                 p.setPen(QPen(alpha(QColor(pal["accent2"]), a * (1.0 - 0.55 * g) * min(1.0, g * 4)), w))
                 p.drawEllipse(r)
         if f > 0.004:
-            p.setPen(QPen(ring_col, 8, cap=Qt.PenCapStyle.RoundCap))
+            p.setPen(QPen(ring_col, sw, cap=Qt.PenCapStyle.RoundCap))
             p.drawArc(r, 90 * 16, int(-f * 360 * 16))
         p.setPen(QColor(pal["text"]))
+        if self.compact:
+            p.setFont(_font(self, -1, True))
+            draw_num(p, QRectF(0, 0, self.width(), self.height()), Qt.AlignmentFlag.AlignCenter,
+                     jalali.fa(round(self.target * 100)) + "٪")
+            return
         p.setFont(_font(self, 4, True))
         draw_num(p, QRectF(0, 0, self.width(), self.height() - 8), Qt.AlignmentFlag.AlignCenter,
                  jalali.fa(round(self.target * 100)) + "٪")
@@ -540,6 +652,7 @@ class HabitHeatmap(QWidget):
                     continue
                 self.counts[d] = self.counts.get(d, 0) + 1
         self.n = n
+        self.first = min(self.counts) if self.counts else None
         self.cell = self.CELL
         self.setFixedHeight(7 * (self.cell + self.GAP) + 44)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -556,10 +669,19 @@ class HabitHeatmap(QWidget):
             self.setFixedHeight(7 * (c + self.GAP) + 44)
         super().resizeEvent(e)
 
+    MIN_WEEKS = 12
+
+    @property
+    def has_history(self) -> bool:
+        """A grid is worth showing once there are two weeks of history; before that it is 52 empty squares."""
+        return self.first is not None and (self.today - self.first).days >= 14
+
     @property
     def weeks(self) -> int:
-        """As many weeks as the card is wide (a full year at most)."""
-        return max(8, min(self.YEAR, (self.width() - 28) // (self.cell + self.GAP)))
+        """As many weeks as the data spans (at least MIN_WEEKS), never more than fit or a year."""
+        fit = (self.width() - 28) // (self.cell + self.GAP)
+        need = ((self.today - self.first).days // 7 + 2) if self.first else 0
+        return max(8, min(self.YEAR, fit, max(self.MIN_WEEKS, need)))
 
     def _origin(self) -> dt.date:
         """First day of the grid: a Saturday, WEEKS-1 weeks before this week's Saturday."""
@@ -617,9 +739,18 @@ class WeekStrip(QWidget):
     def __init__(self, log: dict, color: QColor, parent=None):
         super().__init__(parent)
         self.log, self.color = log or {}, color
+        self.compact = False
         self.setFixedSize(280, 60)
         self.setMouseTracking(True)
         self._hover = -1
+
+    def set_compact(self, on: bool) -> None:
+        """Narrow rows (Phase 06): seven smaller dots without the day letters, so the strip stops dominating the row."""
+        if on == self.compact:
+            return
+        self.compact = on
+        self.setFixedSize(*((196, 34) if on else (280, 60)))
+        self.update()
 
     def _days(self) -> list[dt.date]:
         today = dt.date.today()
@@ -628,12 +759,12 @@ class WeekStrip(QWidget):
 
     def _center(self, i: int) -> QPointF:
         cw = self.width() / 7
-        return QPointF(self.width() - (i + 0.5) * cw, 39)
+        return QPointF(self.width() - (i + 0.5) * cw, 17 if self.compact else 39)
 
     def _hit(self, pt: QPointF) -> int:
         for i in range(7):
             c = self._center(i)
-            if abs(pt.x() - c.x()) <= self.width() / 14 and pt.y() > 18:
+            if abs(pt.x() - c.x()) <= self.width() / 14 and (self.compact or pt.y() > 18):
                 return i
         return -1
 
@@ -668,15 +799,17 @@ class WeekStrip(QWidget):
             on = d.isoformat() in self.log
             future = d > today
             is_today = d == today
-            p.setFont(_font(self, -1.5, is_today))
-            p.setPen(QColor(pal["acc_text"] if is_today else pal["muted"]))
-            p.drawText(QRectF(c.x() - 20, 0, 40, 18), Qt.AlignmentFlag.AlignCenter, jalali.WEEKDAYS_SHORT[i])
-            rad = 14.0 + (1.2 if i == self._hover else 0)
+            if not self.compact:
+                p.setFont(_font(self, -1.5, is_today))
+                p.setPen(QColor(pal["acc_text"] if is_today else pal["muted"]))
+                p.drawText(QRectF(c.x() - 20, 0, 40, 18), Qt.AlignmentFlag.AlignCenter, jalali.WEEKDAYS_SHORT[i])
+            rad = (9.5 if self.compact else 14.0) + (1.2 if i == self._hover else 0)
             if on:
                 p.setPen(Qt.PenStyle.NoPen)
                 p.setBrush(self.color)
                 p.drawEllipse(c, rad, rad)
-                p.drawPixmap(int(c.x() - 7.5), int(c.y() - 7.5), icons.pixmap("check", ink.name(), 15))
+                ck = 11 if self.compact else 15
+                p.drawPixmap(int(c.x() - ck / 2), int(c.y() - ck / 2), icons.pixmap("check", ink.name(), ck))
             else:
                 pen = QPen(QColor(pal["accent"]) if is_today else mix(QColor(pal["line"]), QColor(pal["muted"]), 0.2),
                            1.6 if is_today else 1.2)
@@ -687,181 +820,13 @@ class WeekStrip(QWidget):
                 p.setPen(pen)
                 p.setBrush(QColor(pal["panel2"]) if not future else Qt.BrushStyle.NoBrush)
                 p.drawEllipse(c, rad - 0.6, rad - 0.6)
-            if is_today:
+            if is_today and not self.compact:
                 p.setPen(Qt.PenStyle.NoPen)
                 p.setBrush(QColor(pal["accent"]))
                 p.drawEllipse(QPointF(c.x(), 57), 1.8, 1.8)
 
 
-# ---------------------------------------------------------- segmented bar ---
-def _rgb_dist(a: QColor, b: QColor) -> float:
-    return ((a.red() - b.red()) ** 2 + (a.green() - b.green()) ** 2 + (a.blue() - b.blue()) ** 2) ** 0.5
-
-
-def distinct_color(pal: dict, taken: list[QColor], prefer=("accent2", "ok", "warn", "accent", "danger"), gap: float = 95.0) -> QColor:
-    """First palette colour that is clearly different from every colour already used in the same bar."""
-    best, best_d = QColor(pal[prefer[0]]), -1.0
-    for key in prefer:
-        c = QColor(pal[key])
-        d = min((_rgb_dist(c, t) for t in taken), default=999.0)
-        if d >= gap:
-            return c
-        if d > best_d:
-            best, best_d = c, d
-    return best
-
-
-class SegmentedProgress(QWidget):
-    """Multi-colour progress bar with marching diagonal stripes (goals, habits).
-
-    ``segments`` = [(count, color, label), ...] laid out from the start edge (right in RTL); whatever is left of
-    ``total`` stays as the empty track. The stripes only move while ``animated`` and the widget is on screen -
-    every bar shares one clock (``anim.stripe_watch``) that pauses when the app is not the active window.
-    """
-
-    BAR_H = 8
-    LEGEND_H = 18
-
-    def __init__(self, segments, total: float, animated: bool = True, legend: bool = True,
-                 rest_label: str = "باقی‌مانده", unit: str = "", parent=None):
-        super().__init__(parent)
-        self.segments = [(float(n), QColor(c), str(t)) for n, c, t in segments if n > 0]
-        self.total = max(float(total), sum(n for n, _c, _t in self.segments), 1e-9)
-        self.animated, self.legend, self.rest_label = animated, legend, rest_label
-        self.unit = (" " + unit) if unit else ""
-        self._a = _Anim(self, 0.0, 900, QEasingCurve(QEasingCurve.Type.OutCubic))
-        self._g = _Anim(self, 1.0, 900, QEasingCurve(QEasingCurve.Type.InOutQuad))   # one glint after the fill lands
-        self._a.a.finished.connect(self._glint)
-        self._a.to(1.0)
-        self.setFixedHeight(self.BAR_H + (self.LEGEND_H + 8 if legend else 0))
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        rest = self.total - sum(n for n, _c, _t in self.segments)
-        parts = [f"{t} {jalali.fa(round(n))}{self.unit}" for n, _c, t in self.segments]
-        if rest > 0.5:
-            parts.append(f"{rest_label} {jalali.fa(round(rest))}{self.unit}")
-        self.setToolTip("  ·  ".join(parts))
-        self.setAccessibleName("پیشرفت: " + "، ".join(parts))
-
-    def _glint(self) -> None:
-        if MOTION[0] and self.filled > 0.003 and self.isVisible():
-            self._g.set(0.0)
-            self._g.to(1.0)
-
-    @property
-    def filled(self) -> float:
-        """Fraction of the bar covered by segments (0..1)."""
-        return sum(n for n, _c, _t in self.segments) / self.total
-
-    def showEvent(self, e) -> None:  # noqa: N802
-        if self.animated and self.filled < 0.999:
-            stripe_watch(self, True)
-        super().showEvent(e)
-
-    def hideEvent(self, e) -> None:  # noqa: N802
-        stripe_watch(self, False)
-        super().hideEvent(e)
-
-    def _rest(self) -> float:
-        return max(0.0, self.total - sum(n for n, _c, _t in self.segments))
-
-    def paintEvent(self, _e) -> None:  # noqa: N802
-        pal = _fpal(self)
-        dark = QColor(pal["bg"]).lightness() < 128
-        p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        W, H = float(self.width()), float(self.BAR_H)
-        bar = QRectF(0, 0, W, H)
-        clip = QPainterPath()
-        clip.addRoundedRect(bar, H / 2, H / 2)
-        track = mix(QColor(pal["panel2"]), QColor(pal["line"]), 0.65)
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(track)
-        p.drawPath(clip)
-        p.save()
-        p.setClipPath(clip)
-        # inner shadow of the empty track
-        sh = QLinearGradient(0, 0, 0, H)
-        sh.setColorAt(0, QColor(0, 0, 0, 46 if dark else 26))
-        sh.setColorAt(0.5, QColor(0, 0, 0, 0))
-        p.setBrush(sh)
-        p.drawRect(bar)
-        k = self._a.value
-        phase = stripe_phase() if self.animated and MOTION[0] else 0.0
-        x = W
-        edges: list[float] = []
-        for n, color, _t in self.segments:
-            w = W * n / self.total * k
-            if w < 0.5:
-                continue
-            r = QRectF(x - w, 0, w, H)
-            g = QLinearGradient(0, 0, 0, H)
-            g.setColorAt(0, mix(color, QColor("#ffffff"), 0.08))
-            g.setColorAt(1, color)
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(g)
-            p.drawRect(r)
-            p.save()                                                        # diagonal stripes, marching toward the far end
-            p.setClipRect(r, Qt.ClipOperation.IntersectClip)
-            p.setPen(QPen(QColor(255, 255, 255, 26 if dark else 38), 4.0, cap=Qt.PenCapStyle.FlatCap))
-            step = STRIPE_PERIOD
-            sx = math.floor((r.left() - H * 2) / step) * step - phase        # anchored to the bar, not to the segment
-            while sx < r.right() + H:
-                p.drawLine(QPointF(sx, H + 1), QPointF(sx + H + 2, -1))
-                sx += step
-            p.restore()
-            edges.append(r.left())
-            x -= w
-        p.setPen(QPen(QColor(pal["panel"]), 2.0))                           # thin separators between the colours
-        for ex in edges[:-1] if self._rest() <= 0.5 else edges:
-            if 1 < ex < W - 1:
-                p.drawLine(QPointF(ex, 0), QPointF(ex, H))
-        p.restore()
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        if 0.0 < self._g.value < 1.0 and self.filled > 0.003:               # the glint runs along what is filled
-            g = self._g.value
-            fw = W * self.filled * self._a.value
-            cx = W - fw * g
-            band = QLinearGradient(cx + 26, 0, cx - 26, 0)
-            band.setColorAt(0, QColor(255, 255, 255, 0))
-            band.setColorAt(0.5, QColor(255, 255, 255, 120 if dark else 150))
-            band.setColorAt(1, QColor(255, 255, 255, 0))
-            p.save()
-            p.setClipPath(clip)
-            p.setClipRect(QRectF(W - fw, 0, fw, H), Qt.ClipOperation.IntersectClip)
-            p.fillRect(bar, band)
-            if self.filled >= 0.999:                                          # complete: the whole bar breathes light once
-                p.fillRect(bar, QColor(255, 255, 255, int(70 * math.sin(math.pi * g))))
-            p.restore()
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        p.setPen(QPen(alpha(pal["line"], 0.55), 1))
-        p.drawPath(clip)
-        if self.legend:
-            self._paint_legend(p, pal)
-
-    def _paint_legend(self, p: QPainter, pal: dict) -> None:
-        f = _font(self, -1.5)
-        p.setFont(f)
-        fm = QFontMetrics(f)
-        items = [(c, f"{t} {jalali.fa(round(n))}{self.unit}") for n, c, t in self.segments]
-        if self._rest() > 0.5:
-            items.append((mix(QColor(pal["panel2"]), QColor(pal["line"]), 0.65), f"{self.rest_label} {jalali.fa(round(self._rest()))}{self.unit}"))
-        x = float(self.width())
-        y = self.BAR_H + 8
-        for c, txt in items:
-            tw = fm.horizontalAdvance(txt)
-            if x - (tw + 22) < 0:
-                break
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(c)
-            p.drawEllipse(QPointF(x - 4, y + self.LEGEND_H / 2), 3.6, 3.6)
-            p.setPen(QColor(pal["muted"]))
-            p.drawText(QRectF(x - 12 - tw - 2, y, tw + 4, self.LEGEND_H), int(AL_R | Qt.AlignmentFlag.AlignVCenter), txt)
-            x -= tw + 26
-
-
-# ================================================================= cards ===
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QMenu, QVBoxLayout  # noqa: E402
-
 from ..core import logic  # noqa: E402
 from .fx_widgets import AnimCheck, IconToolButton  # noqa: E402
 from .theme import PALETTES  # noqa: E402
@@ -874,12 +839,15 @@ def _menu(parent: QWidget, anchor: QWidget, pal: dict, entries) -> None:
 
 
 class HabitCard(CardFrame):
+    """One habit as a calm list row (Streak / Grit): the ring logs today, a quiet line says how it is going, the week strip
+    logs any day of this week. No box and no month bar; the weekly goal is already the ring."""
+
     def __init__(self, page, h: dict, prev, opened: bool):
-        super().__init__(lively=True)
-        self.setObjectName("Card")
+        super().__init__(flat=True)
+        self.setObjectName("Row")
         self.hid = h["id"]
         pal = PALETTES[page.ctx.theme]
-        color = accent_for(h["id"], pal)
+        color = accent_for(h["id"], pal, h.get("color"))
         today = dt.date.today()
         st = logic.habit_stats(h)
         log = h.get("log") or {}
@@ -887,7 +855,7 @@ class HabitCard(CardFrame):
         goal = st["goal"]
         unit = "روز" if st["daily"] else "هفته"
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(18, 14, 14, 14)
+        outer.setContentsMargins(4, 12, 4, 12)
         outer.setSpacing(10)
         row = QHBoxLayout()
         row.setSpacing(16)
@@ -895,32 +863,30 @@ class HabitCard(CardFrame):
         self.ring.clicked.connect(lambda: page._tick(h, today))
         row.addWidget(self.ring, 0, Qt.AlignmentFlag.AlignVCenter)
         info = QVBoxLayout()
-        info.setSpacing(7)
+        info.setSpacing(4)
         info.addStretch(1)
         info.addWidget(label(h["name"], "H2"))
-        chips = Chips()
-        items = [(f"{jalali.fa(st['streak'])} {unit} رگه", "warn" if st["streak"] else "muted", "habits"),
-                 (f"{jalali.fa(st['week'])}/{jalali.fa(goal)} این هفته", "success" if st["metWeek"] else color, "goals"),
-                 ("رکورد شخصی!" if st["streak"] >= 3 and st["streak"] >= st["best"] else f"بهترین {jalali.fa(st['best'])}",
-                  "warn" if st["streak"] >= 3 and st["streak"] >= st["best"] else "muted", "trophy")]
-        chips.set_items(items)
-        info.addWidget(chips)
+        line = f"{jalali.fa(st['week'])}/{jalali.fa(goal)} این هفته"
+        if st["streak"]:
+            line = f"{jalali.fa(st['streak'])} {unit} رگه  ·  " + line
+        self.sub = label(line, "Muted")
+        info.addWidget(self.sub)
+        if st["streak"] >= 3 and st["streak"] >= st["best"]:             # the one thing worth a badge: a personal record
+            chips = Chips()
+            chips.set_items([("رکورد شخصی!", "warn", "trophy")])
+            info.addWidget(chips)
         info.addStretch(1)
         row.addLayout(info, 1)
         self.strip = WeekStrip(log, color)
         self.strip.dayClicked.connect(lambda d: page._tick(h, d))
         row.addWidget(self.strip, 0, Qt.AlignmentFlag.AlignVCenter)
-        self.more = IconToolButton("dots", "گزینه‌ها", size=34)
+        self.more = IconToolButton("dots", "گزینه‌ها", size=34, variant="ghost")
         self.more.clicked.connect(lambda: _menu(self, self.more, PALETTES[page.ctx.theme], [
             ("edit", "ویرایش", lambda: page._edit(h), False), ("trash", "حذف", lambda: page._delete(h), True)]))
-        self.exp = IconToolButton("chevron_up" if opened else "chevron", "سابقه‌ی یک سال", size=34)
+        self.exp = IconToolButton("chevron_up" if opened else "chevron", "سابقه‌ی یک سال", size=34, variant="ghost")
         row.addWidget(self.exp, 0, Qt.AlignmentFlag.AlignVCenter)
         row.addWidget(self.more, 0, Qt.AlignmentFlag.AlignVCenter)
         outer.addLayout(row)
-        recent = max(0, st["month"] - st["week"])
-        outer.addWidget(SegmentedProgress(
-            [(st["week"], color, "این هفته"), (recent, distinct_color(pal, [color]), "هفته‌های قبل")], 30,
-            animated=not st["metWeek"], rest_label="بدون ثبت", unit="روز"))
         self.heat_box = QWidget()
         hb = QVBoxLayout(self.heat_box)
         hb.setContentsMargins(0, 4, 0, 0)
@@ -941,13 +907,23 @@ class HabitCard(CardFrame):
         self.exp.update()
         (page._open.add if on else page._open.discard)(self.hid)
 
+    COMPACT_BELOW = 720                                           # row width under which the week strip goes compact
+
+    def resizeEvent(self, e) -> None:  # noqa: N802
+        super().resizeEvent(e)
+        if hasattr(self, "strip"):
+            self.strip.set_compact(self.width() < self.COMPACT_BELOW)
+
 
 class GoalCard(CardFrame):
+    """One goal as a calm list row (Linear / Things): a small ring with the percentage, the title, one quiet line of facts
+    (horizon, deadline, steps, tasks) and - only when it matters - one badge (done, overdue, due within a week). The steps
+    sit under the title as plain checks. No box, no segmented bar, no row of chips."""
     SHOW = 4
 
     def __init__(self, page, g: dict, prev, expanded: bool):
-        super().__init__(lively=True)
-        self.setObjectName("Card")
+        super().__init__(flat=True)
+        self.setObjectName("Row")
         self.gid = g["id"]
         v = page.v
         pal = PALETTES[page.ctx.theme]
@@ -955,71 +931,73 @@ class GoalCard(CardFrame):
         linked = by_goal.get(g["id"], []) if by_goal is not None else [x for x in v["tasks"] if x.get("goalId") == g["id"]]
         ms = g.get("ms") or []
         total = len(ms) + len(linked)
-        done_n = sum(1 for m in ms if m.get("done")) + sum(1 for x in linked if x.get("done"))
-        pct = round(done_n / total * 100) if total else None
+        m_done = sum(1 for m in ms if m.get("done"))
+        t_done = sum(1 for x in linked if x.get("done"))
+        pct = round((m_done + t_done) / total * 100) if total else None
         dl = logic.goal_days_left(g)
         complete = pct == 100
-        color = QColor(pal["ok"]) if complete else QColor(pal["danger"]) if (dl is not None and dl < 0) else accent_for(g["id"], pal)
+        color = QColor(pal["ok"]) if complete else QColor(pal["danger"]) if (dl is not None and dl < 0) else goal_color(g["id"], pal, g.get("color"))
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(18, 16, 14, 16)
-        outer.setSpacing(12)
+        outer.setContentsMargins(4, 12, 4, 12)
+        outer.setSpacing(8)
         row = QHBoxLayout()
-        row.setSpacing(18)
-        self.ring = GoalRing((pct or 0) / 100, color, prev)
-        row.addWidget(self.ring, 0, Qt.AlignmentFlag.AlignTop)
+        row.setSpacing(16)
+        self.ring = GoalRing((pct or 0) / 100, color, prev, compact=True)
+        row.addWidget(self.ring, 0, Qt.AlignmentFlag.AlignVCenter)
         info = QVBoxLayout()
-        info.setSpacing(8)
+        info.setSpacing(4)
         info.addWidget(label(g["title"], "H2", True))
-        chips = Chips()
-        items = [(dict(logic.GOAL_HORIZONS).get(g.get("horizon"), ""), "accent", "flag")]
-        if complete:
-            items.append(("تکمیل‌شده", "success", "trophy"))
+        facts = [dict(logic.GOAL_HORIZONS).get(g.get("horizon"), "")]
         if dl is not None:
-            rel = (f"{jalali.fa(dl)} روز مانده" if dl > 0 else "امروز" if dl == 0 else f"{jalali.fa(-dl)} روز عقب‌افتاده")
-            tone = "danger" if dl < 0 else "warn" if dl <= 7 and not complete else "muted"
-            items.append((rel, tone, "calendar"))
-            items.append((jalali.label(g["deadline"], True), "muted", None))
+            facts.append(jalali.label(g["deadline"], True))
+            if dl > 7 and not complete:
+                facts.append(f"{jalali.fa(dl)} روز مانده")
         if ms:
-            items.append((f"{jalali.fa(sum(1 for m in ms if m.get('done')))}/{jalali.fa(len(ms))} مرحله", "muted", "check"))
+            facts.append(f"{jalali.fa(m_done)}/{jalali.fa(len(ms))} مرحله")
         if linked:
-            items.append((f"{jalali.fa(sum(1 for x in linked if x.get('done')))}/{jalali.fa(len(linked))} تسک", "muted", "link"))
-        chips.set_items(items)
-        info.addWidget(chips)
+            facts.append(f"{jalali.fa(t_done)}/{jalali.fa(len(linked))} تسک")
+        self.sub = label("  ·  ".join(t for t in facts if t) or "برای دیدن پیشرفت، مرحله یا تسک وابسته اضافه کن.", "Muted", True)
+        info.addWidget(self.sub)
+        badges = []                                                      # only what needs attention gets a badge
+        if complete:
+            badges.append(("تکمیل‌شده", "success", "trophy"))
+        else:
+            if dl is not None and dl < 0:
+                badges.append((f"{jalali.fa(-dl)} روز عقب‌افتاده", "danger", "calendar"))
+            elif dl is not None and dl <= 7:
+                badges.append(("امروز" if dl == 0 else f"{jalali.fa(dl)} روز مانده", "warn", "calendar"))
+            today = dt.date.today()
+            late = sum(1 for x in linked if not x.get("done") and (logic.task_date(x) or dt.date.max) < today)
+            if late:                                                     # the goal's date may be far, but its tasks slipped
+                badges.append((f"{jalali.fa(late)} تسک عقب‌افتاده", "danger", "check"))
+        if badges:
+            chips = Chips()
+            chips.set_items(badges)
+            info.addWidget(chips)
         if g.get("desc"):
             info.addWidget(label(g["desc"], "Muted", True))
         row.addLayout(info, 1)
-        more = IconToolButton("dots", "گزینه‌ها", size=34)
+        more = IconToolButton("dots", "گزینه‌ها", size=34, variant="ghost")
         more.clicked.connect(lambda: _menu(self, more, PALETTES[page.ctx.theme], [
             ("edit", "ویرایش", lambda: page._edit(g), False), ("trash", "حذف", lambda: page._delete(g), True)]))
-        row.addWidget(more, 0, Qt.AlignmentFlag.AlignTop)
+        row.addWidget(more, 0, Qt.AlignmentFlag.AlignVCenter)
         outer.addLayout(row)
-        if total:
-            m_done = sum(1 for m in ms if m.get("done"))
-            t_done = sum(1 for x in linked if x.get("done"))
-            today = dt.date.today()
-            open_t = [x for x in linked if not x.get("done")]
-            t_late = sum(1 for x in open_t if (logic.task_date(x) or dt.date.max) < today)
-            t_doing = sum(1 for x in open_t if logic.kanban_status(x) == "doing" and (logic.task_date(x) or dt.date.max) >= today)
-            c_ms = QColor(color)
-            c_td = distinct_color(pal, [c_ms])
-            c_dg = distinct_color(pal, [c_ms, c_td], ("warn", "accent", "accent2"))
-            c_lt = distinct_color(pal, [c_ms, c_td, c_dg], ("danger", "warn"), gap=60)
-            segs = [(m_done, c_ms, "مراحل"), (t_done, c_td, "تسک انجام‌شده"),
-                    (t_doing, c_dg, "در حال انجام"), (t_late, c_lt, "عقب‌افتاده")]
-            outer.addWidget(SegmentedProgress(segs, total, animated=not complete))
-        else:
-            outer.addWidget(label("برای دیدن پیشرفت، مرحله یا تسک وابسته اضافه کن.", "Muted"))
         shown = ms if expanded else ms[: self.SHOW]
-        for m in shown:
-            cb = AnimCheck(m["text"], strike=True)
-            cb.setChecked(bool(m.get("done")))
-            cb.toggled.connect(lambda on, m=m: page._ms(m, on))
-            outer.addWidget(cb)
-        if len(ms) > self.SHOW:
-            more_b = button("نمایش کمتر" if expanded else f"نمایش همه‌ی مراحل ({jalali.fa(len(ms))})", "Link",
-                            lambda: page._expand(g["id"]))
-            more_b.setCursor(Qt.CursorShape.PointingHandCursor)
-            outer.addWidget(more_b, 0, Qt.AlignmentFlag.AlignRight)
+        if shown:
+            steps = QVBoxLayout()
+            steps.setContentsMargins(0, 0, 54 + 16, 0)                   # under the title, not under the ring
+            steps.setSpacing(2)
+            for m in shown:
+                cb = AnimCheck(m["text"], strike=True)
+                cb.setChecked(bool(m.get("done")))
+                cb.toggled.connect(lambda on, m=m: page._ms(m, on))
+                steps.addWidget(cb)
+            if len(ms) > self.SHOW:
+                more_b = button("نمایش کمتر" if expanded else f"نمایش همه‌ی مراحل ({jalali.fa(len(ms))})", "Link",
+                                lambda: page._expand(g["id"]))
+                more_b.setCursor(Qt.CursorShape.PointingHandCursor)
+                steps.addWidget(more_b, 0, Qt.AlignmentFlag.AlignRight)
+            outer.addLayout(steps)
 
 
 # ============================================================ empty states ===
@@ -1085,10 +1063,23 @@ class EmptyArt(QWidget):
                        (self.follow.x + self._idle[0], self.follow.y + self._idle[1]))
 
 
+def _view_empty(view) -> bool:
+    try:
+        n = view.count() if hasattr(view, "count") else view.rowCount()
+    except RuntimeError:
+        return False
+    return n == 0 and getattr(view, "overlay", None) is None
+
+
 def _paint_empty(view: QWidget, icon: str, title: str, sub: str) -> None:
     pal = _fpal(view)
     p = QPainter(view.viewport())
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    g = getattr(view, "_grid", None)
+    if g is None:                                           # every empty state sits on the interactive grid
+        from .grid_glow import GridGlow
+        g = view._grid = GridGlow(view.viewport(), active=lambda v=view: _view_empty(v))
+    g.paint(p, pal=pal)
     r = QRectF(view.viewport().rect())
     cx, cy = r.center().x(), r.center().y() - 18
     if r.height() >= 250:
@@ -1143,7 +1134,7 @@ class FocusDial(QWidget):
         self.mode, self.text, self.frac, self.running = "work", "25:00", 0.0, False
         self.sessions, self.label = 0, "زمان کار"
         self._f = _Anim(self, 0.0, 950, QEasingCurve(QEasingCurve.Type.Linear))
-        self._pulse = _Anim(self, 0.0, 1600, QEasingCurve(QEasingCurve.Type.InOutSine))
+        self._pulse = _Anim(self, 0.0, 1600, QEasingCurve(QEasingCurve.Type.InOutCubic))
         self._pulse.a.setLoopCount(-1)
         self._beat = _Anim(self, 1.0, 900, QEasingCurve(QEasingCurve.Type.OutCubic))   # the last ten seconds: one soft ring per second
         self._done = _Anim(self, 1.0, 1300, QEasingCurve(QEasingCurve.Type.OutCubic))  # the finish: one ring of light, once
@@ -1183,10 +1174,10 @@ class FocusDial(QWidget):
         self.update()
 
     def paintEvent(self, _e) -> None:  # noqa: N802
-        """A watch face for deep focus: a bezel of 60 ticks that light up as the time passes, a thin arc, big display
-        numerals in fixed cells (they never jitter), and a very quiet breathing ring while it runs."""
+        """A calm timer face: twelve hour marks that light up as the time passes, one thin arc, big light numerals in fixed
+        cells (they never jitter), and a very quiet breathing ring while it runs. No pool of light, no glow under the arc."""
         import math
-        from PyQt6.QtGui import QFontMetrics, QRadialGradient
+        from PyQt6.QtGui import QFontMetrics
         pal = _fpal(self)
         work = self.mode == "work"
         col = QColor(pal["accent"] if work else pal["ok"])
@@ -1196,16 +1187,9 @@ class FocusDial(QWidget):
         p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
         side = min(self.width(), self.height()) - 16
         c = QPointF(self.width() / 2, self.height() / 2)
-        R = side / 2 - 26
+        R = side / 2 - 32
         f = max(0.0, min(1.0, self._f.value))
         k = 0.5 + 0.5 * math_sin(self._pulse.a.currentValue() or 0.0) if self.running else 0.0
-        vr = min(self.width(), self.height()) / 2                          # a pool of light in the dark: depth, not a flat page
-        vg = QRadialGradient(c, vr)
-        vg.setColorAt(0, alpha(col, 0.09 + 0.03 * k))
-        vg.setColorAt(1, alpha(col, 0.0))
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(vg)
-        p.drawEllipse(c, vr, vr)
         if self.running:                                                   # one slow breathing ring, nothing more
             p.setBrush(Qt.BrushStyle.NoBrush)
             p.setPen(QPen(alpha(col, 0.05 + 0.10 * k), 1.2))
@@ -1222,13 +1206,12 @@ class FocusDial(QWidget):
             p.setPen(QPen(alpha(hi, 0.85 * (1 - d)), 2.4 * (1 - d) + 0.6))
             p.drawEllipse(c, R + 10 + 46 * d, R + 10 + 46 * d)
         lit = int(f * 60 + 1e-6)
-        for i in range(60):                                                # the bezel
+        for i in range(0, 60, 5):                                          # twelve marks; each lights as its five minutes pass
             ang = math.radians(90 - i * 6)
-            major = i % 5 == 0
-            r0, r1 = R + 12, R + (24 if major else 19)
+            r0, r1 = R + 12, R + 20
             on = i < lit or (i == 0 and f > 0)
-            colr = alpha(hi if major else col, 0.95 if major else 0.6) if on else mix(QColor(pal["line"]), QColor(pal["bg"]), 0.0)
-            p.setPen(QPen(colr, 2.0 if major else 1.2, cap=Qt.PenCapStyle.RoundCap))
+            colr = alpha(hi, 0.9) if on else QColor(pal["line"])
+            p.setPen(QPen(colr, 1.6, cap=Qt.PenCapStyle.RoundCap))
             p.drawLine(QPointF(c.x() + r0 * math.cos(ang), c.y() - r0 * math.sin(ang)),
                        QPointF(c.x() + r1 * math.cos(ang), c.y() - r1 * math.sin(ang)))
         ring = QRectF(c.x() - R, c.y() - R, 2 * R, 2 * R)
@@ -1236,15 +1219,11 @@ class FocusDial(QWidget):
         p.setPen(QPen(mix(QColor(pal["panel2"]), QColor(pal["line"]), 0.6), 3))
         p.drawEllipse(ring)
         if f > 0.003:
-            p.setPen(QPen(alpha(col, 0.16), 10, cap=Qt.PenCapStyle.RoundCap))           # soft glow under the arc
-            p.drawArc(ring, 90 * 16, int(-f * 360 * 16))
             p.setPen(QPen(col, 3, cap=Qt.PenCapStyle.RoundCap))
             p.drawArc(ring, 90 * 16, int(-f * 360 * 16))
             ang = math.radians(90 - f * 360)
             hp = QPointF(c.x() + R * math.cos(ang), c.y() - R * math.sin(ang))
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(alpha(hi, 0.22))
-            p.drawEllipse(hp, 8, 8)
             p.setBrush(hi)
             p.drawEllipse(hp, 3.4, 3.4)
         p.setPen(QColor(pal["muted"]))
@@ -1553,17 +1532,22 @@ class TaskRowDelegate(QStyledItemDelegate):
         key = idx.data(Qt.ItemDataRole.UserRole)
         hk = self.hp.get(key, 0.0)
         live = self._enabled()
+        c = self._circle(box)
+        model = idx.model()
+        if not (sel or hov) and model is not None and idx.row() < model.rowCount() - 1:
+            p.setPen(Qt.PenStyle.NoPen)                                  # ledger rhythm: a hairline between rows, from the title on
+            p.setBrush(QColor(pal["line"]))
+            p.drawRect(QRectF(box.left() + 8, box.bottom() + 1.5, c.left() - box.left() - 2, 1))
         if sel or hov:
             p.setPen(QPen(QColor(pal["accent"]), 1) if sel else Qt.PenStyle.NoPen)
-            p.setBrush(QColor(pal["soft"]) if sel else QColor(pal["panel2"]))
+            p.setBrush(QColor(pal["soft"]) if sel else QColor(pal.get("hover", pal["panel2"])))
             p.drawRoundedRect(box, rr(10), rr(10))
         done = is_checked(idx.data(Qt.ItemDataRole.CheckStateRole))
         pr = idx.data(Qt.ItemDataRole.UserRole + 2)
         ck = micro.check_k(opt.widget, key)
-        c = self._circle(box)
         paint_check(p, c, done, pal, hov, ck[0] if ck else None)
         hexc = idx.data(Qt.ItemDataRole.UserRole + 6)
-        stripe = hexc or ({"high": pal["danger"]}.get(pr))
+        stripe = hexc                                                    # the user's own colour; priority is a small mark (below)
         if stripe and not done:
             p.setPen(Qt.PenStyle.NoPen)
             p.setBrush(QColor(stripe))
@@ -1576,14 +1560,23 @@ class TaskRowDelegate(QStyledItemDelegate):
         left_pad = (self.ACT * 3 + self.GAP * 2 + 22) if live else 0
         tx = QRectF(box.left() + 12 + left_pad, box.top() + 7, c.left() - box.left() - 26 - left_pad, 24)
         f = QFont(opt.font)
-        f.setBold(not done)
+        f.setWeight(QFont.Weight.Medium if not done else QFont.Weight.Normal)   # 500, not bold: a list of titles must not shout
         f.setStrikeOut(done and ck is None)
         p.setFont(f)
         overdue = bool(idx.data(Qt.ItemDataRole.UserRole + 3))
         s = micro.sweep(*ck) if ck else (1.0 if done else 0.0)
         p.setPen(mix(QColor(pal["text"]), QColor(pal["muted"]), s))
-        shown = p.fontMetrics().elidedText(idx.data(Qt.ItemDataRole.DisplayRole) or "", Qt.TextElideMode.ElideRight, int(tx.width()))
+        high = pr == "high" and not done
+        room = int(tx.width()) - (14 if high else 0)
+        shown = p.fontMetrics().elidedText(idx.data(Qt.ItemDataRole.DisplayRole) or "", Qt.TextElideMode.ElideRight, room)
         p.drawText(tx, AL_R | Qt.AlignmentFlag.AlignVCenter, shown)
+        if high:                                                         # high priority: one small mark after the title
+            tw = p.fontMetrics().horizontalAdvance(shown)
+            p.save()
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QColor(pal["danger"]))
+            p.drawEllipse(QRectF(tx.right() - tw - 12, tx.center().y() - 3, 6, 6))
+            p.restore()
         if ck and s > 0.01:                                              # the strike sweeps in from the start edge
             tw = p.fontMetrics().horizontalAdvance(shown)
             fm = p.fontMetrics()
@@ -1714,16 +1707,66 @@ def add_head(dlg, icon: str, title: str, sub: str = "", tone: str = "accent") ->
 
 
 MARK_RE = re.compile(r"==(?=\S)(.+?)(?<=\S)==")          # ==highlighted text==  (same syntax as Obsidian/Markdown-it)
+_CHECK_RE = re.compile(r"^(?P<ind>[ \t]*)(?P<dash>-[ ]\[(?P<on>[ xX])\])(?P<line>[ ].*|)$", re.M)
+_MARKER_RE = re.compile(r"^\s*(?:[-*+]\s+(?:\[[ xX]\]\s*)?|\d+[.)]\s+|#{1,6}\s+|>\s*)")
 
 
-class NoteEditor(QPlainTextEdit):
+def _strong_dir(text: str) -> int:
+    """+1 right-to-left, -1 left-to-right, 0 none: the first strong character of ``text``."""
+    import unicodedata
+    for ch in text:
+        b = unicodedata.bidirectional(ch)
+        if b in ("R", "AL"):
+            return 1
+        if b == "L":
+            return -1
+    return 0
+
+
+def note_direction(text: str) -> Qt.LayoutDirection:
+    """The direction the note editor lays its lines out in (Phase 06 fix).
+
+    Qt's plain-text layout picks a paragraph's direction from its first strong character - and the «x» of a ticked
+    checklist line («- [x] خرید») is a Latin letter, so a ticked Persian item flipped to left-to-right while its unticked
+    neighbours stayed right-to-left. ``QPlainTextEdit`` honours no per-block direction, so when a note has such a line the
+    whole note takes the direction of its content (markers ignored, majority of lines); otherwise every paragraph keeps
+    choosing its own direction, as before."""
+    if len(text) > 200_000:
+        return Qt.LayoutDirection.LayoutDirectionAuto
+    flips = False
+    votes = 0
+    for line in text.split("\n"):
+        body = _MARKER_RE.sub("", line, count=1)
+        d = _strong_dir(body)
+        votes += d
+        if d > 0 and _strong_dir(line) < 0:                    # the marker turned a Persian line around
+            flips = True
+    if not flips:
+        return Qt.LayoutDirection.LayoutDirectionAuto
+    return Qt.LayoutDirection.RightToLeft if votes >= 0 else Qt.LayoutDirection.LeftToRight
+
+
+class NoteEditor(QTextEdit):
     """Notepad-style editor: faint ruled lines under every text line (and continuing down the empty page), a margin
     line on the start side and an animated marker pen: text written as ==this== is painted with a highlighter stroke
     that sweeps across when it appears (and again whenever a note is opened). While no note is selected (widget
-    disabled) it shows a friendly illustration."""
+    disabled) it shows a friendly illustration.
+
+    Phase 17: a ``QTextEdit`` (rich-text capable) that still stores PLAIN text: ``toPlainText()`` is exactly what is saved, so
+    notes written before keep opening. What the rich document adds is presentation per paragraph: a generous line height
+    (1.9 for Persian reading), and its own direction and alignment taken from its first strong character, so an English line
+    inside a Persian note runs left-to-right and sits on the left."""
+
+    LINE_HEIGHT = 190                                    # percent of the font's natural line height
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.setAcceptRichText(False)
+        self.setLineWrapMode(QTextEdit.LineWrapMode.WidgetWidth)
+        self._fmt_busy = False
+        self._fmt_timer = QTimer(self, singleShot=True, interval=0)
+        self._fmt_timer.timeout.connect(self.format_blocks)
+        self.textChanged.connect(lambda: None if self._fmt_busy else self._fmt_timer.start())
         self._rule: QColor | None = None
         self._margin: QColor | None = None
         self._margin_x = 0
@@ -1741,6 +1784,52 @@ class NoteEditor(QPlainTextEdit):
         self.document().setDefaultTextOption(opt)
         self.document().setDocumentMargin(8)
 
+    # --- geometry helpers: what QPlainTextEdit gave for free ---
+    def contentOffset(self) -> QPointF:  # noqa: N802
+        return QPointF(-self.horizontalScrollBar().value(), -self.verticalScrollBar().value())
+
+    def firstVisibleBlock(self):  # noqa: N802
+        return self.cursorForPosition(QPoint(0, 0)).block()
+
+    def blockBoundingGeometry(self, block) -> QRectF:  # noqa: N802
+        return self.document().documentLayout().blockBoundingRect(block)
+
+    def format_blocks(self) -> None:
+        """Give every paragraph its line height, direction and alignment (idempotent; only touches what differs)."""
+        if self._fmt_busy:
+            return
+        doc = self.document()
+        if doc.blockCount() > 20_000:
+            return
+        self._fmt_busy = True
+        try:
+            prev = Qt.LayoutDirection.RightToLeft                  # the page default; neutral lines (digits, empty) follow the one above
+            blk = doc.begin()
+            cur = None
+            while blk.isValid():
+                d = _strong_dir(_MARKER_RE.sub("", blk.text(), count=1))
+                want = prev if d == 0 else (Qt.LayoutDirection.RightToLeft if d > 0 else Qt.LayoutDirection.LeftToRight)
+                prev = want
+                f = blk.blockFormat()
+                align = (Qt.AlignmentFlag.AlignRight if want == Qt.LayoutDirection.RightToLeft else Qt.AlignmentFlag.AlignLeft) | Qt.AlignmentFlag.AlignAbsolute   # absolute: not mirrored by the widget's own direction
+                if (f.lineHeightType() != QTextBlockFormat.LineHeightTypes.ProportionalHeight.value
+                        or int(f.lineHeight()) != self.LINE_HEIGHT or f.layoutDirection() != want
+                        or (f.alignment() & ~Qt.AlignmentFlag.AlignTop) != align):
+                    nf = QTextBlockFormat(f)
+                    nf.setLineHeight(self.LINE_HEIGHT, QTextBlockFormat.LineHeightTypes.ProportionalHeight.value)
+                    nf.setLayoutDirection(want)
+                    nf.setAlignment(align)
+                    c2 = QTextCursor(blk)
+                    if cur is None:
+                        cur = c2                                   # the first change opens one edit block that joins the typing
+                        cur.joinPreviousEditBlock()
+                    c2.setBlockFormat(nf)
+                blk = blk.next()
+            if cur is not None:
+                cur.endEditBlock()
+        finally:
+            self._fmt_busy = False
+
     def set_paper(self, rule: QColor | None, margin: QColor | None, margin_x: int = 0) -> None:
         """rule = ruled-line colour, margin = colour of the vertical page-margin line drawn on the viewport's right
         edge (the blank strip beyond it is the widget's own padding)."""
@@ -1751,6 +1840,8 @@ class NoteEditor(QPlainTextEdit):
     def setPlainText(self, text: str) -> None:  # noqa: N802
         self._marks.clear()                                 # every stroke sweeps again when a note is opened
         super().setPlainText(text)
+        self.format_blocks()
+        self.document().clearUndoRedoStacks()              # the paragraph formats are not something to «undo» into
 
     def reset_marks(self) -> None:
         self._marks.clear()
@@ -1759,8 +1850,13 @@ class NoteEditor(QPlainTextEdit):
     def _mark_color(self) -> QColor:
         return marker_color(_fpal(self.parentWidget() or self))
 
+    def sync_direction(self) -> None:
+        """Kept for callers: since Phase 17 every paragraph takes its own direction (``format_blocks``)."""
+        self.format_blocks()
+
     def _dim_delimiters(self) -> None:
         """Fade the '==' delimiters so the highlighted text reads cleanly."""
+        self.sync_direction()
         sels = []
         pal = _fpal(self.parentWidget() or self)
         dim = alpha(pal["muted"], 0.55)
@@ -1777,7 +1873,100 @@ class NoteEditor(QPlainTextEdit):
                     fmt.setForeground(dim)
                     sel.format = fmt
                     sels.append(sel)
+        if "[" in text and len(text) < 200_000:                # checklist lines: the "- [ ]" marker is drawn as a box instead
+            doc = self.document()
+            for m in _CHECK_RE.finditer(text):
+                blk = doc.findBlock(m.start())
+                if not blk.isValid():
+                    continue
+                hide = QTextEdit.ExtraSelection()
+                cur = self.textCursor()
+                cur.setPosition(m.start("dash"))
+                cur.setPosition(m.end("dash"), cur.MoveMode.KeepAnchor)
+                hide.cursor = cur
+                f1 = QTextCharFormat()
+                f1.setForeground(QColor(0, 0, 0, 0))
+                hide.format = f1
+                sels.append(hide)
+                if m.group("on") in ("x", "X"):                  # a finished item reads quieter and crossed out
+                    rest = QTextEdit.ExtraSelection()
+                    cur2 = self.textCursor()
+                    cur2.setPosition(min(m.end("dash") + 1, m.end()))        # (a gap: Qt drops one of two touching ranges)
+                    cur2.setPosition(m.end(), cur2.MoveMode.KeepAnchor)
+                    rest.cursor = cur2
+                    f2 = QTextCharFormat()
+                    f2.setForeground(alpha(pal["muted"], 0.9))
+                    f2.setFontStrikeOut(True)
+                    rest.format = f2
+                    sels.append(rest)
         self.setExtraSelections(sels)
+
+    def _check_geo(self):
+        """[(box rect in viewport coordinates, block)] for the checklist lines on screen."""
+        out = []
+        vp = self.viewport()
+        off = self.contentOffset()
+        block = self.firstVisibleBlock()
+        while block.isValid():
+            geo = self.blockBoundingGeometry(block).translated(off)
+            if geo.top() > vp.height():
+                break
+            m = _CHECK_RE.match(block.text())
+            if m and block.layout().lineCount():
+                ln = block.layout().lineAt(0)
+                x0, x1 = span_x(ln, m.start("dash"), m.end("dash"))
+                side = min(17.0, ln.height() - 5)
+                cx = geo.left() + (x0 + x1) / 2
+                cy = geo.top() + ln.y() + ln.height() / 2
+                out.append((QRectF(cx - side / 2, cy - side / 2, side, side), block, m.group("on") in ("x", "X")))
+            block = block.next()
+        return out
+
+    def _paint_checks(self) -> None:
+        boxes = self._check_geo()
+        self._boxes = boxes
+        if not boxes:
+            return
+        pal = _fpal(self.parentWidget() or self)
+        p = QPainter(self.viewport())
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        for r, _blk, done in boxes:
+            if done:
+                p.setPen(Qt.PenStyle.NoPen)
+                p.setBrush(QColor(pal["accent"]))
+                p.drawRoundedRect(r, 5, 5)
+                p.setPen(QPen(QColor(pal["ink"]), 1.7, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+                p.drawPolyline([QPointF(r.left() + r.width() * .27, r.top() + r.height() * .53),
+                                QPointF(r.left() + r.width() * .44, r.top() + r.height() * .70),
+                                QPointF(r.left() + r.width() * .75, r.top() + r.height() * .32)])
+            else:
+                p.setPen(QPen(alpha(pal["muted"], 0.85), 1.4))
+                p.setBrush(Qt.BrushStyle.NoBrush)
+                p.drawRoundedRect(r.adjusted(.7, .7, -.7, -.7), 5, 5)
+        p.end()
+
+    def _box_at(self, pos):
+        for r, blk, _d in getattr(self, "_boxes", ()):
+            if r.adjusted(-4, -3, 4, 3).contains(QPointF(pos)):
+                return blk
+        return None
+
+    def mouseMoveEvent(self, e) -> None:  # noqa: N802
+        super().mouseMoveEvent(e)
+        if self.isEnabled():
+            self.viewport().setCursor(Qt.CursorShape.PointingHandCursor if self._box_at(e.position()) is not None else Qt.CursorShape.IBeamCursor)
+
+    def mousePressEvent(self, e) -> None:  # noqa: N802
+        blk = self._box_at(e.position()) if e.button() == Qt.MouseButton.LeftButton and self.isEnabled() else None
+        if blk is None:
+            return super().mousePressEvent(e)
+        m = _CHECK_RE.match(blk.text())
+        if m:                                                    # one click ticks (or unticks) the item
+            cur = QTextCursor(blk)
+            cur.setPosition(blk.position() + m.start("on"))
+            cur.setPosition(blk.position() + m.end("on"), cur.MoveMode.KeepAnchor)
+            cur.insertText(" " if m.group("on") in ("x", "X") else "x")
+        e.accept()
 
     def _paint_marks(self) -> bool:
         """Paint marker strokes under the text. Returns True while any stroke is still sweeping."""
@@ -1830,6 +2019,8 @@ class NoteEditor(QPlainTextEdit):
             if self._paint_marks():
                 self._mark_timer.start()
         super().paintEvent(e)
+        if self.isEnabled():
+            self._paint_checks()
         if not self.isEnabled():
             _paint_empty(self, "notes", "یادداشتی انتخاب نشده", "یکی از یادداشت‌ها را باز کن یا «یادداشت جدید» را بزن.")
             return

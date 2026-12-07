@@ -14,6 +14,7 @@ from . import icons, theme
 from .anim import MOTION
 from .theme import AL_R
 from .theme import rr as _rad
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
 
 
 class QuickAdd(QDialog):
@@ -85,7 +86,7 @@ class QuickAdd(QDialog):
         an = QVariantAnimation(self)
         an.setStartValue(0.0)
         an.setEndValue(1.0)
-        an.setDuration(260)
+        an.setDuration(MS_PANEL)
         an.valueChanged.connect(self._set_done)
         an.finished.connect(lambda: QTimer.singleShot(120, self.accept))
         an.start()

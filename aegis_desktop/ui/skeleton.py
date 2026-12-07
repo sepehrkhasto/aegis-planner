@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import QApplication, QWidget
 from .anim import MOTION
 from .fx_widgets import _fpal
 from .theme import rr
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
 
 MIN_MS = 520            # shown at least this long (the page crossfade uncovers it first), so it reads as a deliberate reveal
 SWEEP_MS = 1300
@@ -81,7 +82,7 @@ class Skeleton(QWidget):
         self._fade = QVariantAnimation(self)
         self._fade.setStartValue(1.0)
         self._fade.setEndValue(0.0)
-        self._fade.setDuration(220)
+        self._fade.setDuration(MS_PANEL)
         self._fade.valueChanged.connect(self._set_k)
         self._fade.finished.connect(self._done)
         self._fade.start()

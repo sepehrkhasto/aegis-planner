@@ -256,8 +256,8 @@ class _ThumbRow(QWidget):
         self.setFixedHeight(height)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setMouseTracking(False)
-        self._lead = _Anim(self, 0.0, 240, QEasingCurve(QEasingCurve.Type.OutBack) if self.JELLY else QEasingCurve(QEasingCurve.Type.OutCubic))
-        self._trail = _Anim(self, 0.0, 380 if not self.JELLY else 300, QEasingCurve(QEasingCurve.Type.OutBack) if self.JELLY else QEasingCurve(QEasingCurve.Type.OutCubic))
+        self._lead = _Anim(self, 0.0, 240, QEasingCurve(QEasingCurve.Type.OutCubic) if self.JELLY else QEasingCurve(QEasingCurve.Type.OutCubic))
+        self._trail = _Anim(self, 0.0, 380 if not self.JELLY else 300, QEasingCurve(QEasingCurve.Type.OutCubic) if self.JELLY else QEasingCurve(QEasingCurve.Type.OutCubic))
         self._drag = False
         self._placed = False
         self.setFixedWidth(self._total_w())

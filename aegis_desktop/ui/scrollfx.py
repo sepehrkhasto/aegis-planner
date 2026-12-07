@@ -8,6 +8,7 @@ from PyQt6.QtCore import QEasingCurve, QEvent, QObject, Qt, QTimer, QVariantAnim
 from PyQt6.QtWidgets import QAbstractItemView, QAbstractScrollArea, QScrollArea, QScrollBar, QWidget
 
 from .anim import MOTION
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
 
 HOLD_MS = 800
 
@@ -50,7 +51,7 @@ class _Glide(QObject):
         self.area = area
         self.target = 0.0
         self.anim = QVariantAnimation(self)
-        self.anim.setDuration(210)
+        self.anim.setDuration(MS_PANEL)
         self.anim.setEasingCurve(QEasingCurve(QEasingCurve.Type.OutCubic))
         self.anim.valueChanged.connect(self._apply)
         area.destroyed.connect(self.anim.stop)

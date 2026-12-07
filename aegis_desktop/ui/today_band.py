@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from PyQt6.QtCore import QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QPainter
-from PyQt6.QtWidgets import QFrame, QHBoxLayout, QSizePolicy, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QHBoxLayout, QSizePolicy, QVBoxLayout, QWidget
 
 from ..core import jalali, logic
 from ..core.jalali import fa
 from .theme import PALETTES
+from .today_kit import GlowPanel
 from .widgets import button, label
 
 
@@ -65,14 +66,15 @@ class DayBar(QWidget):
         p.end()
 
 
-class NowBand(QFrame):
+class NowBand(GlowPanel):
+    """The one task to do now, on the same raised panel as the hero (without the bloom)."""
+
     def __init__(self, ctx, parent=None):
-        super().__init__(parent)
+        super().__init__(glow=False, radius=16, parent=parent)
         self.ctx = ctx
-        self.setObjectName("Card")
         self.tid: str | None = None
         lay = QHBoxLayout(self)
-        lay.setContentsMargins(20, 14, 16, 14)
+        lay.setContentsMargins(22, 16, 22, 16)
         lay.setSpacing(16)
         col = QVBoxLayout()
         col.setSpacing(2)
@@ -83,8 +85,8 @@ class NowBand(QFrame):
         for w in (self.cap, self.title, self.meta):
             col.addWidget(w)
         lay.addLayout(col, 1)
-        self.bar = DayBar()
-        lay.addWidget(self.bar, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.bar = DayBar(self)                     # kept for its state; the day's progress now lives in Today's header ring
+        self.bar.hide()
         self.b_done = button("انجام شد", slot=self._done)
         self.b_start = button("شروع تمرکز", "Primary", self._start)
         self.b_add = button("＋ یک کار اضافه کن", "Primary", lambda: ctx.new_task(jalali.today_jalali()))

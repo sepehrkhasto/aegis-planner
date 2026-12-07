@@ -536,12 +536,37 @@ def notes_to_markdown(notes: Iterable[dict]) -> str:
         head = "## " + (n.get("title") or "بدون عنوان")
         if n.get("folder"):
             head += f"  \n*پوشه: {n['folder']}*"
+        if n.get("tags"):
+            head += "  \n" + " ".join("#" + str(t).replace(" ", "_") for t in n["tags"])
         parts.append(head + "\n\n" + note_full_text(n) + "\n")
     return "\n---\n\n".join(parts)
 
 
 def note_folders(v: dict) -> list[str]:
     return sorted({n.get("folder", "") for n in v.get("notes", []) if n.get("folder")})
+
+
+def parse_tags(text: str) -> list[str]:
+    """'کار، #ایده  طرح' -> ['کار', 'ایده', 'طرح']: separated by commas (Latin or Persian) or spaces, a leading # is dropped,
+    duplicates are folded, at most 12 tags of 32 characters."""
+    out: list[str] = []
+    seen: set[str] = set()
+    for raw in re.split(r"[,\u060c;\s]+", text or ""):
+        t = raw.strip().lstrip("#").strip()[:32]
+        if t and fold(t) not in seen:
+            seen.add(fold(t))
+            out.append(t)
+    return out[:12]
+
+
+def note_tags(v: dict) -> list[tuple[str, int]]:
+    """Every tag used by a note with how many notes carry it, most used first."""
+    cnt: dict[str, int] = {}
+    for n in v.get("notes", []):
+        for t in n.get("tags") or ():
+            if isinstance(t, str) and t:
+                cnt[t] = cnt.get(t, 0) + 1
+    return sorted(cnt.items(), key=lambda kv: (-kv[1], kv[0]))
 
 
 # -------------------------------------------------------------------- ICS ---

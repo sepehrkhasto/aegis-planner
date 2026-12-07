@@ -99,7 +99,7 @@ class _Overlay(QWidget):
         self.stag = min(len(self.new_order), 12) * 30                  # new rows enter one after another, 30 ms apart
         self.an.setDuration(self.base + self.stag)
         if spring:                                                     # cards overshoot a hair and settle (kanban)
-            oc = QEasingCurve(QEasingCurve.Type.OutBack)
+            oc = QEasingCurve(QEasingCurve.Type.OutCubic)
             oc.setOvershoot(1.05)
             self.an.setEasingCurve(oc)
         else:
@@ -201,7 +201,8 @@ class _XFade(QWidget):
 
     def _end(self) -> None:
         self.hide()
-        self.deleteLater()
+        self.pm = None                                   # a full-window picture (up to ~18 MB at 150 % scaling): free it now,
+        self.deleteLater()                               # not whenever the deferred delete happens to run
 
     def paintEvent(self, _e) -> None:  # noqa: N802
         """The page we left recedes: it fades, shrinks a hair (1 -> 0.985) and drifts toward the end side (left in RTL),
@@ -215,7 +216,8 @@ class _XFade(QWidget):
         s = 1.0 - 0.015 * q
         p.scale(s, s)
         p.translate(-c.x(), -c.y())
-        p.drawPixmap(self.rect(), self.pm)
+        if self.pm is not None:
+            p.drawPixmap(self.rect(), self.pm)
 
 
 class _Melt(QWidget):
@@ -240,9 +242,12 @@ class _Melt(QWidget):
 
     def _end(self) -> None:
         self.hide()
+        self.pm = None                                   # see _XFade: release the full-window picture immediately
         self.deleteLater()
 
     def paintEvent(self, _e) -> None:  # noqa: N802
+        if self.pm is None:
+            return
         p = QPainter(self)
         p.setOpacity(self.k)
         p.drawPixmap(self.rect(), self.pm)

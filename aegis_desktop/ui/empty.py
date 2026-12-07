@@ -38,7 +38,13 @@ class EmptyOverlay(QWidget):
         lay.addStretch(1)
         self._track = _Resize(self)
         host.installEventFilter(self._track)
+        from .grid_glow import GridGlow
+        self.grid = GridGlow(self)
         self.hide()
+
+    def paintEvent(self, _e) -> None:  # noqa: N802
+        from PyQt6.QtGui import QPainter
+        self.grid.paint(QPainter(self))
 
     def _fire(self) -> None:
         if self._slot:

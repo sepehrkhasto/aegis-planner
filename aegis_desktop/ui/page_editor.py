@@ -64,6 +64,7 @@ class PageEditorMixin:
         col = QWidget()
         col.setObjectName("DlgBody")
         col.setMaximumWidth(max_width)
+        self._col_max = max_width
         col.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         outer.addWidget(col, 100)
         outer.addStretch(1)
@@ -75,16 +76,56 @@ class PageEditorMixin:
         self._page_root = root
         return cl
 
+    def _big_title(self, edit) -> None:
+        """The editor's title is the page's title: large, frameless, one hairline under it that takes the accent on focus."""
+        from PyQt6.QtGui import QFont
+        from .tokens import TYPE
+        edit.setObjectName("SheetTitle")
+        edit.setFrame(False)
+        f = QFont(edit.font())
+        f.setPointSizeF(TYPE["h1"])
+        f.setWeight(QFont.Weight.DemiBold)
+        edit.setFont(f)
+        edit.setMinimumHeight(58)
+
+    def section(self, title: str, hint: str = "", rule: bool = True):
+        """One part of the form (Phase 06.2): a quiet heading, an optional line of help, the fields - on the page, no box.
+        Sections are separated by a hairline, not by cards. Returns (widget, layout)."""
+        w = QWidget()
+        w.setObjectName("EdSection")
+        lay = QVBoxLayout(w)
+        lay.setContentsMargins(0, 14 if rule else 4, 0, 4)
+        lay.setSpacing(10)
+        if rule:
+            hair = QFrame()
+            hair.setObjectName("Hair")
+            hair.setFixedHeight(1)
+            lay.addWidget(hair)
+            lay.addSpacing(4)
+        lay.addWidget(label(title, "EdHead"))
+        if hint:
+            lay.addWidget(label(hint, "Muted", True))
+        return w, lay
+
     def footer(self, err) -> None:
-        """Error line, hint and Save / Cancel; Ctrl+Enter saves."""
+        """Error line and a floating save bar (hint · Save / Cancel); Ctrl+Enter saves."""
         root = self._page_root
         root.addWidget(err)
-        foot = QHBoxLayout()
+        bar = QFrame()
+        bar.setObjectName("FloatBar")
+        self.save_bar = bar
+        foot = QHBoxLayout(bar)
+        foot.setContentsMargins(16, 8, 10, 8)
         foot.addWidget(label("Ctrl+Enter برای ذخیره  ·  Esc برای بازگشت", "Muted"))
         foot.addStretch(1)
-        foot.addWidget(button("ذخیره", "Primary", self.accept))
         foot.addWidget(button("انصراف", slot=self.reject))
-        root.addLayout(foot)
+        foot.addWidget(button("ذخیره", "Primary", self.accept))
+        row = QHBoxLayout()
+        row.addStretch(1)
+        row.addWidget(bar, 100)
+        row.addStretch(1)
+        bar.setMaximumWidth(self._col_max)
+        root.addLayout(row)
         for seq in ("Ctrl+Return", "Ctrl+Enter"):
             QShortcut(QKeySequence(seq), self, activated=self.accept)
         self._initial = self.snapshot()

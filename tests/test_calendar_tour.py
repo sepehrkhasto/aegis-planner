@@ -782,7 +782,7 @@ def test_goal_form_and_password_dialog_are_compact(win):
 
 
 def test_theme_picker_has_dark_and_light_groups_and_every_theme_applies(win):
-    assert len(themes_data.LIGHT) >= 5 and len(themes_data.DARK) >= 9
+    assert len(themes_data.LIGHT) == 3 and len(themes_data.DARK) == 3                  # Phase 06: six themes, three of each
     assert set(themes_data.LIGHT) | set(themes_data.DARK) == set(themes_data.THEMES)
     assert all(themes_data.THEMES[k]["mode"] == "light" for k in themes_data.LIGHT)
     setup_vault(win)
@@ -811,7 +811,7 @@ def test_switching_theme_is_quick_and_only_touches_built_pages(win):
     built = {k for k, _p in win.pages.built()}
     assert len(built) < len(win.pages)                                             # pages are built when first opened
     times = []
-    for k in ("aegis-light", "noir", "ocean", "aegis-light", "noir"):
+    for k in ("aegis-light", "noir", "midnight", "aegis-light", "noir"):
         t0 = time.perf_counter()
         win.set_pref("palette", k)
         QTest.qWait(1)

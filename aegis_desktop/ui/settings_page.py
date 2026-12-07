@@ -51,7 +51,7 @@ class SettingsPage(Page):
         body = QHBoxLayout()
         body.setSpacing(14)
         outer.addLayout(body, 1)
-        self.nav = SettingsNav([("security", "امنیت", "lock"), ("backup", "پشتیبان‌گیری", "backup"),
+        self.nav = SettingsNav([("security", "امنیت", "lock"), ("trust", "اعتماد", "shield"), ("backup", "پشتیبان‌گیری", "backup"),
                                 ("appearance", "ظاهر", "palette"), ("focus", "تمرکز و یادآوری", "bell"),
                                 ("data", "نگهداری داده", "database"), ("help", "راهنما", "bookmark"),
                                 ("about", "درباره", "info")])
@@ -72,6 +72,8 @@ class SettingsPage(Page):
             inner = QWidget()
             cl = QVBoxLayout(inner)
             cl.setSpacing(14)
+            inner.setMaximumWidth(820)                          # Phase 14: a row never runs wider than the eye can follow
+            sc.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
             sc.setWidget(inner)
             self.stack.addWidget(sc)
             self._sec[key] = cl
@@ -89,7 +91,7 @@ class SettingsPage(Page):
                      **{n: "backup" for n in ("hero", "b_auto", "b_every", "r_every", "b_exit", "r_exit", "b_keep", "r_keep",
                                               "b_dir", "b_dir_reset", "last_export", "path_lb")},
                      **{n: "appearance" for n in ("picker", "fsize", "dens", "snd", "ghk", "ghk_desc", "amb", "dr", "calm", "ovt", "ovs", "auto", "preview")},
-                     "help": "help", "upd": "about",
+                     "help": "help", "upd": "about", "trust_demo": "trust",
                      **{n: "focus" for n in ("pw", "pb", "bell", "remind")}}
 
     def __getattr__(self, name):
@@ -148,6 +150,14 @@ class SettingsPage(Page):
         sc.add_row("قفل فوری", "میان‌بر: Ctrl+L", button("قفل کن", slot=ctx.lock))
         sc.add_row("گواهی ولت", "کارت شماره، تاریخ ساخت و شناسهٔ غیرمحرمانهٔ ولت؛ قابل ذخیره به‌صورت تصویر.",
                    button("نمایش گواهی…", slot=lambda: ctx.show_certificate()))
+
+    def _build_trust(self) -> None:
+        from .trust import TrustDemo
+        sc = self._sect("trust", "shield", "آنچه می‌نویسی، آنچه ذخیره می‌شود",
+                        "بنویس و ببین همان متن روی دیسک چطور دیده می‌شود: فقط بایت‌های رمزشده، بدون هیچ کلمهٔ خوانا.")
+        self.trust_demo = TrustDemo(self.ctx.store)
+        sc.add_widget(self.trust_demo, hair=False)
+        sc.add_row("متن‌باز", "کد کامل برنامه و رمزنگاری‌اش روی GitHub است تا هر کسی بتواند آن را بخواند و بسنجد.")
 
     def _build_backup(self) -> None:
         ctx = self.ctx

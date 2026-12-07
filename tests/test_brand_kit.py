@@ -21,8 +21,8 @@ def test_signature_theme_is_default_and_the_brand_three_survive():
 
 
 def test_display_font_registers_and_metal_ramp(qapp):
-    assert brand.load_display_font() == "Cormorant Garamond"
-    assert "Cormorant Garamond" in QFontDatabase.families()
+    assert brand.load_display_font() == "Inter"                       # Phase 05.5: the brand face
+    assert "Inter" in QFontDatabase.families()
     stops = brand.gilt_stops(theme.THEMES["noir"]["pal"])
     assert [round(p, 2) for p, _ in stops] == sorted(round(p, 2) for p, _ in stops)
     assert stops[0][1].lightness() > stops[-1][1].lightness()     # bright shoulder -> deep base
@@ -39,8 +39,8 @@ def test_monogram_renders_crisply_at_every_size(qapp):
         c = img.pixelColor(s // 2, int(s * 0.60))
         assert c.alpha() > 200
     big = brand.render_mark(256, pal).toImage()
-    rim = big.pixelColor(128, 2)                                  # the metal rim: bright against obsidian
-    assert rim.lightness() > 120
+    peak = big.pixelColor(128, int(256 * 0.5 - 256 * 0.56 * 0.30))   # Phase 05.5: the apex stroke near its peak is light
+    assert peak.lightness() > 150 and big.pixelColor(128, 20).lightness() < 60
 
 
 def test_brand_assets_are_the_new_mark(qapp):
@@ -48,7 +48,7 @@ def test_brand_assets_are_the_new_mark(qapp):
     ico = Image.open(theme.asset_path("icon.ico"))
     assert {(16, 16), (32, 32), (48, 48), (256, 256)} <= set(ico.info["sizes"])
     px = QImage(str(theme.asset_path("icon.png")))
-    assert px.width() == 512 and px.pixelColor(256, 8).lightness() > 100      # metal rim present
+    assert px.width() == 512 and px.pixelColor(256, 170).lightness() > 150 and px.pixelColor(256, 40).lightness() < 60   # the apex on a dark tile
 
 
 def test_grain_is_deterministic_dark_only_and_subtle(qapp):
@@ -93,7 +93,7 @@ def test_card_depth_and_crest_render_in_every_theme(win):
         for f_ in (f, g):
             f_.show()
             assert not f_.grab().isNull()
-    win.set_pref("palette", "coffee")
+    win.set_pref("palette", "midnight")
     f.show(); g.show()
     plain, crest = f.grab().toImage(), g.grab().toImage()
     assert plain != crest                                        # the corner ticks are really drawn
@@ -144,11 +144,14 @@ def test_old_default_themes_migrate_once_to_noir(win, tmp_path):
         p.write_text(json.dumps({"palette": old}), encoding="utf-8")
         got = win._load_prefs()
         assert got["palette"] == "noir" and got["brand_theme_v"] == 2
-    p.write_text(json.dumps({"palette": "ocean", "brand_theme_v": 2}), encoding="utf-8")
-    assert win._load_prefs()["palette"] == "ocean"                # a deliberate later choice is respected
+    p.write_text(json.dumps({"palette": "midnight", "brand_theme_v": 2}), encoding="utf-8")
+    assert win._load_prefs()["palette"] == "midnight"             # a deliberate later choice is respected
+    for old, new in (("ocean", "midnight"), ("coffee", "noir"), ("sage-linen", "ivory"), ("aqua", "navy-snow")):   # Phase 06: 16 -> 6
+        p.write_text(json.dumps({"palette": old, "brand_theme_v": 2}), encoding="utf-8")
+        assert win._load_prefs()["palette"] == new
 
 
 def test_sidebar_uses_the_display_face_and_frame(win):
     from aegis_desktop.ui.nav import SideFrame
     assert isinstance(win.side, SideFrame)
-    assert "Cormorant Garamond" in win.styleSheet() or "Cormorant Garamond" in win.app.styleSheet()
+    assert "'Inter'" in win.styleSheet() or "'Inter'" in win.app.styleSheet()

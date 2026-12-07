@@ -48,7 +48,7 @@ class ThemeDots(QWidget):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.setAccessibleName("تم برنامه")
-        self._x = _Anim(self, float(self.order.index(self.cur)), 320, QEasingCurve(QEasingCurve.Type.OutBack))
+        self._x = _Anim(self, float(self.order.index(self.cur)), 320, QEasingCurve(QEasingCurve.Type.OutCubic))
 
     def _center(self, i: float) -> QPointF:
         return QPointF(self.PAD + self.DOT / 2 + i * (self.DOT + self.GAP), self.height() / 2)

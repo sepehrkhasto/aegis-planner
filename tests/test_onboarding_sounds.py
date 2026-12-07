@@ -16,12 +16,12 @@ from test_gui import setup_vault, win  # noqa: F401
 
 # ---------------------------------------------------------------- theme ---
 def test_new_theme_is_complete_and_applies_everywhere(win):
-    g, n = theme.THEMES["coffee"], theme.THEMES["noir"]
-    assert "coffee" in theme.THEME_ORDER and g["mode"] == "dark" and set(g["pal"]) == set(n["pal"])
+    g, n = theme.THEMES["sage-forest"], theme.THEMES["noir"]
+    assert "sage-forest" in theme.THEME_ORDER and g["mode"] == "dark" and set(g["pal"]) == set(n["pal"])
     assert g["fa"] and g["en"] and len(g["chart"]) == len(n["chart"])
     setup_vault(win)
-    win.set_pref("palette", "coffee")
-    assert win.theme == "dark" and theme.PALETTES["dark"]["accent"].lower() == "#a27b5c"
+    win.set_pref("palette", "sage-forest")
+    assert win.theme == "dark" and theme.PALETTES["dark"]["accent"].lower() == "#9dc08b"
     for k in win.pages:
         win.show_page(k); QTest.qWait(30)
         assert not win.pages[k].grab().isNull()

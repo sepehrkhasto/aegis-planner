@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Aegis themes - the whole colour system. Each theme is a complete palette (there is no separate dark/light switch).
 
-Three brand themes, written by hand: ``noir`` (Aegis Noir, the default: deep cool near-black, neutral text, ONE restrained
-accent, brushed platinum), ``ivory`` (عاج, warm paper) and ``aegis-light`` (چینی, porcelain). Thirteen more come from
-curated four-colour palettes: ``_make`` builds a complete theme from the four swatches and then *enforces* contrast
+Six themes (Phase 06, down from sixteen): three brand themes written by hand - ``noir`` (Aegis Noir, the default: deep cool
+near-black, neutral text, ONE restrained accent, brushed platinum), ``ivory`` (عاج, warm paper) and ``aegis-light`` (چینی,
+porcelain) - and three from curated four-colour palettes (``midnight``, ``sage-forest``, ``navy-snow``): ``_make`` builds a complete theme from the four swatches and then *enforces* contrast
 (text on every surface, muted text, the ink on the accent, accent used as text) so no palette can ship unreadable.
 ``mode`` tells the app which PALETTES slot ("dark" | "light") the theme fills.
 Palette keys: bg page · panel surface · panel2 elevated surface · line border · text/muted · accent (+ink on it, acc_text
@@ -79,9 +79,10 @@ THEMES = {
     "noir": dict(
         en="Aegis Noir", fa="آیجیس نوآر", tag="امضای برند", mode="dark", radius=8,
         chart=["#c9ced8", "#7f9bd6", "#b58fd6", "#6fbf9e", "#d9a066", "#8a8f98"],
-        pal=dict(bg="#060607", panel="#0c0c0e", panel2="#131316", line="#212226", text="#ededf0", muted="#8b8c93",
+        # an even surface ladder (bg -> panel -> hover -> panel2) that reads without grain; see docs/design/DESIGN_SYSTEM.md
+        pal=dict(bg="#0a0a0c", panel="#101013", panel2="#18181c", line="#24252a", text="#ededf0", muted="#8e8f97",
                  accent="#dfe2e8", accent2="#f2f4f8", ink="#0a0a0c", hi="#f5f6f9", danger="#ef6b73", warn="#e5a94a",
-                 ok="#5fcf9c", soft="#17171a", acc_text="#e9ebf0", edge="#2c2d32")),
+                 ok="#5fcf9c", soft="#1b1b20", acc_text="#e9ebf0", edge="#30313a", hover="#16161a")),
     "ivory": dict(
         en="Aegis Ivory", fa="عاج", tag="کاغذ گرم", mode="light", radius=8,
         chart=["#3b3020", "#4a7ba8", "#a8505f", "#3f8a5f", "#b9791c", "#7b7462"],
@@ -94,22 +95,36 @@ THEMES = {
         pal=dict(bg="#f4f4f6", panel="#ffffff", panel2="#eceef1", line="#dfe1e6", text="#111114", muted="#63666e",
                  accent="#25262b", accent2="#3a3c44", ink="#ffffff", hi="#55586a", danger="#c23a48", warn="#946a0c",
                  ok="#1a7d51", soft="#e9eaee", acc_text="#25262b", edge="#dfe1e6")),
-    "deep-sea": _make("Deep Sea", "اعماق دریا", "", "dark", "#141d22", "#1B262C", "#223540", "#3282B8", "#BBE1FA", "#BBE1FA"),
-    "coffee": _make("Coffee House", "قهوه‌خانه", "", "dark", "#1f2527", "#2C3639", "#3F4E4F", "#A27B5C", "#DCD7C9", "#DCD7C9"),
     "midnight": _make("Midnight Blue", "نیمه‌شب", "", "dark", "#061a33", "#0A2647", "#144272", "#2C74B3", "#8fc1f2", "#a9d0f7"),
-    "teal-night": _make("Teal Night", "شب فیروزه‌ای", "", "dark", "#1f2525", "#2C3333", "#395B64", "#A5C9CA", "#E7F6F2", "#E7F6F2"),
-    "slate": _make("Slate Ink", "جوهر لاجوردی", "", "dark", "#171d2b", "#212A3E", "#394867", "#9BA4B5", "#F1F6F9", "#F1F6F9"),
-    "sunset": _make("Sunset Plum", "غروب آلویی", "", "dark", "#161d27", "#1d2a39", "#355C7D", "#F67280", "#f3a0b6", "#f9b9c4"),
     "sage-forest": _make("Sage Forest", "جنگل مریم‌گلی", "", "dark", "#1a2118", "#273022", "#40513B", "#9DC08B", "#EDF1D6", "#EDF1D6"),
-    "ocean": _make("Ocean Depth", "ژرفای اقیانوس", "", "dark", "#0d2a3a", "#164863", "#1d5c7c", "#9BBEC8", "#DDF2FD", "#DDF2FD"),
-    "mist": _make("Mist & Sand", "مه و ماسه", "", "light", "#EEE9DA", "#fbf9f2", "#e1e1d4", "#6096B4", "#93BFCF", "#4d7f9c"),
     "navy-snow": _make("Navy Snow", "برف و سرمه‌ای", "", "light", "#F9F7F7", "#ffffff", "#DBE2EF", "#3F72AF", "#112D4E", "#3F72AF"),
-    "blush-dusk": _make("Blush Dusk", "گرگ‌ومیش صورتی", "", "light", "#F6F6F6", "#fffafa", "#FFE2E2", "#8785A2", "#b86f7a", "#8785A2"),
-    "aqua": _make("Aqua Cream", "آبی فیروزه‌ای", "", "light", "#E3FDFD", "#f6fefe", "#CBF1F5", "#3aa6ad", "#71C9CE", "#3aa6ad"),
-    "sage-linen": _make("Sage Linen", "کتان مریم‌گلی", "", "light", "#F7F2EB", "#fffdf9", "#EAE2D6", "#8B9A6E", "#6d7c52", "#8B9A6E"),
 }
-ORDER = ["noir", "deep-sea", "coffee", "midnight", "teal-night", "slate", "sunset", "sage-forest", "ocean",
-         "aegis-light", "ivory", "mist", "navy-snow", "blush-dusk", "aqua", "sage-linen"]
+
+
+def _complete(pal: dict) -> dict:
+    """Derived roles every theme gets, so the generated themes and the hand-written ones share one contract:
+    ``hover`` - one step above the panel (row hover, pressed ghost buttons);
+    ``faint`` - tertiary marks (separators, empty-state glyphs), kept at >= 3:1 on the panel."""
+    dark = _lum(pal["bg"]) < 0.2
+    pal.setdefault("hover", _mix(pal["panel"], pal["text"], 0.045 if dark else 0.035))
+    # ``focus`` - the keyboard-focus colour (Phase 06.4): between the visible edge and the accent, so focus is clear without
+    #   a bright white frame on dark themes
+    pal.setdefault("focus", _mix(pal.get("edge", pal["line"]), pal["accent2"], 0.55))
+    # ``field`` / ``field_hi`` - the form surface (Phase 06.6): a filled, borderless well one quiet step off the panel; its
+    #   hover / focused fill is one step more. Fields read as places to type, not as boxed rectangles.
+    pal.setdefault("field", _mix(pal["panel"], pal["text"], 0.045 if dark else 0.035))
+    pal.setdefault("field_hi", _mix(pal["panel"], pal["text"], 0.075 if dark else 0.02))
+    pal.setdefault("faint", _ensure(_mix(pal["muted"], pal["panel"], 0.38), pal["panel"], 3.0, "#ffffff" if dark else "#000000"))
+    return pal
+
+
+for _t in THEMES.values():
+    _complete(_t["pal"])
+
+ORDER = ["noir", "midnight", "sage-forest", "aegis-light", "ivory", "navy-snow"]      # six themes (Phase 06): three dark, three light
+# themes retired in Phase 06 -> the closest one that stays (a saved preference moves over by itself)
+RETIRED = {"deep-sea": "midnight", "coffee": "noir", "teal-night": "sage-forest", "slate": "midnight", "sunset": "noir",
+           "ocean": "midnight", "mist": "ivory", "blush-dusk": "aegis-light", "aqua": "navy-snow", "sage-linen": "ivory"}
 DOTS = ["noir", "ivory", "aegis-light"]  # the sidebar capsule: one quiet row; Settings shows every theme
 assert all(k in THEMES and not THEMES[k].get("hidden") for k in DOTS) and set(ORDER) == set(THEMES)
 LIGHT = [k for k in ORDER if THEMES[k]["mode"] == "light"]        # Settings lists themes in two groups: dark, light
