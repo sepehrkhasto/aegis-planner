@@ -105,7 +105,7 @@ def test_certificate_is_a_quiet_plate():
 def test_version_three():
     from aegis_desktop import __version__
     from aegis_desktop.ui.whatsnew import CHANGES, notes_for
-    assert __version__ == "3.1.0" and len(CHANGES["3.0.0"]) >= 5 and notes_for("3.1.0")
+    assert __version__ == "3.2.0" and len(CHANGES["3.0.0"]) >= 5 and notes_for("3.2.0")
 
 
 def test_vault_opening_doors_carry_the_grid_and_the_colour_ring(win):

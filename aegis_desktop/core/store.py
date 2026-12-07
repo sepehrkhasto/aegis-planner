@@ -32,6 +32,20 @@ MAX_BACKUPS = 30          # default retention; user-configurable (keep_backups)
 MIN_KEEP = 3
 MAX_FILE_BYTES = 256 * 1024 * 1024   # refuse absurdly large vault/backup files instead of exhausting memory
 KEY_FIELDS = ("kdf", "iterations", "salt", "wrappedKey", "wrappedKeyIv")
+
+
+def _key_part(src: dict) -> dict:
+    """The key envelope of a vault/bundle dict: the five classic fields plus the Argon2id ones when present."""
+    out = {k: src[k] for k in KEY_FIELDS}
+    out.update({k: src[k] for k in crypto.ARGON2_FIELDS if k in src})
+    return out
+
+
+def _with_key(dst: dict, key: dict) -> dict:
+    """``dst`` with its key envelope replaced by ``key`` (stale Argon2id fields of an older envelope removed)."""
+    out = {k: v for k, v in dst.items() if k not in crypto.ARGON2_FIELDS}
+    out.update(key)
+    return out
 BACKUP_REASONS = {"auto": "خودکار", "unlock": "هنگام باز کردن", "exit": "هنگام بستن", "manual": "دستی",
                   "rekey": "پیش از تغییر رمز", "before-import": "پیش از وارد کردن", "before-merge": "پیش از ادغام",
                   "before-restore": "پیش از بازگردانی", "restored": "بازگردانی‌شده",
@@ -440,8 +454,29 @@ class VaultStore:
     def unlock(self, password: str) -> None:
         raw = self._load_raw()
         with _damaged_is_vaulterror():
-            dek = crypto.unlock(password, KeyMeta.from_dict(raw))
+            meta = KeyMeta.from_dict(raw)
+            dek, used = crypto.unlock_ex(password, meta)
         self._open_with(dek)
+        if meta.legacy:
+            self._upgrade_kdf(used)
+
+    def _upgrade_kdf(self, password: str) -> bool:
+        """First unlock after 3.2: re-wrap the data key with Argon2id. Only the envelope changes (same data key, same
+        ciphertext), backups that share the data key get the same envelope. Never blocks unlocking: on any failure
+        the vault stays on its old, still valid envelope and the upgrade is tried again next time."""
+        try:
+            meta = crypto.rewrap(bytes(self._dek), password)
+            with self._transaction():
+                self._raw = _with_key(self._load_raw(), meta.to_dict())
+                self.save()
+        except (OSError, ValueError, VaultError) as exc:
+            log.warning("KDF upgrade postponed: %s", type(exc).__name__)
+            return False
+        try:
+            self._rewrap_backups()
+        except (OSError, VaultError) as exc:
+            log.warning("backups not re-wrapped after KDF upgrade: %s", type(exc).__name__)
+        return True
 
     @_locked
     def unlock_with_recovery(self, recovery_key: str, new_password: str) -> None:
@@ -767,7 +802,7 @@ class VaultStore:
                     data = crypto.decrypt_vault(old_dek or self._dek, b["ciphertextIv"], b["ciphertext"])   # same data key?
                     if old_dek is not None:
                         b["ciphertext"], b["ciphertextIv"] = crypto.encrypt_vault(self._dek, data)
-                b.update({k: raw[k] for k in KEY_FIELDS})
+                b = _with_key(b, _key_part(raw))
                 b["recovery"] = raw.get("recovery")
                 _atomic_write(p, json.dumps(b, ensure_ascii=False))
                 os.utime(p, (st.st_atime, st.st_mtime))
@@ -809,7 +844,7 @@ class VaultStore:
             rec = crypto.wrap_with_recovery(new_dek, recovery_key)
         with self._transaction():
             self._dek = bytearray(new_dek)
-            self._raw = {**raw0, **meta.to_dict(), "recovery": rec}
+            self._raw = {**_with_key(raw0, meta.to_dict()), "recovery": rec}
             self.save()
         self._rewrap_backups(old_dek=old_dek)
         crypto.wipe(old_dek)
@@ -838,8 +873,7 @@ class VaultStore:
             self.save()
         raw = self._load_raw()
         bundle = {
-            "format": FORMAT, "kdf": raw["kdf"], "iterations": raw["iterations"],
-            "salt": raw["salt"], "wrappedKey": raw["wrappedKey"], "wrappedKeyIv": raw["wrappedKeyIv"],
+            "format": FORMAT, **_key_part(raw),
             "ciphertext": raw["ciphertext"], "ciphertextIv": raw["ciphertextIv"],
             "exportedAt": now_iso(),
         }
@@ -864,7 +898,7 @@ class VaultStore:
             raise VaultError("فایل انتخاب‌شده خوانده نشد یا JSON معتبر نیست.") from exc
         if not validate_bundle(b):
             raise VaultError("این فایل، پشتیبان معتبر Aegis نیست.")
-        if not crypto.MIN_ACCEPTED_ITERATIONS <= b["iterations"] <= crypto.MAX_ACCEPTED_ITERATIONS or b["kdf"] != crypto.KDF_NAME:
+        if not crypto.params_ok(b):
             raise VaultError("پارامترهای رمزنگاری این فایل ضعیف‌اند؛ برای امنیت رد شد.")
         return b
 
@@ -890,7 +924,7 @@ class VaultStore:
             self._safety_snapshot("before-import", protect=protect)
         self._purge_trash(vault)
         with self._transaction():
-            self._raw = {"format": FORMAT, **{k: bundle[k] for k in KEY_FIELDS},
+            self._raw = {"format": FORMAT, **_key_part(bundle),
                          "ciphertext": "", "ciphertextIv": "", "recovery": bundle.get("recovery"),
                          "revision": _rev(self._raw or {}),
                          "vaultId": bundle.get("vaultId") or (self._raw or {}).get("vaultId") or new_vault_id(),

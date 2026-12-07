@@ -1,10 +1,10 @@
 ; ============================================================================
 ;  Aegis Planner - Windows installer (Inno Setup 6)
-;  Build:  ISCC /DAppVersion=3.1.0 packaging\installer.iss   (after: pyinstaller packaging\aegis.spec)
+;  Build:  ISCC /DAppVersion=3.2.0 packaging\installer.iss   (after: pyinstaller packaging\aegis.spec)
 ;  build_windows.bat does all of this for you.
 ; ============================================================================
 #ifndef AppVersion
-  #define AppVersion "3.1.0"
+  #define AppVersion "3.2.0"
 #endif
 #define AppName "Aegis Planner"
 #define AppExe "AegisPlanner.exe"

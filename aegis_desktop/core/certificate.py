@@ -62,7 +62,7 @@ def identity(store: Store, now: dt.datetime | None = None) -> dict:
         "revision": (raw.get("revision") if isinstance(raw.get("revision"), int) else 0),
         "saved": saved,
         "cipher": CIPHER,
-        "kdf": f"PBKDF2-SHA256 · {int(raw.get('iterations') or crypto.KDF_ITERATIONS):,}",
+        "kdf": crypto.describe(raw),
         "recovery": bool(raw.get("recovery")),
         "backups": backups,
         "counts": {k: len(v.get(k) or []) for k in ("tasks", "notes", "journal", "habits", "goals")},

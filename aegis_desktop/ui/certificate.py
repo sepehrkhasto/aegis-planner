@@ -54,7 +54,7 @@ def _facts(info: dict) -> list[tuple[str, str, bool]]:
         ("همراه شما", together, False),
         ("شناسهٔ ولت", info["fingerprint"], True),
         ("نسخهٔ ذخیره‌شده", fa(info["revision"]), False),
-        ("رمزنگاری", f"{info['cipher']}  ·  PBKDF2-SHA256", True),
+        ("رمزنگاری", f"{info['cipher']}  ·  {info['kdf'].split(' · ')[0]}", True),
         ("کلید بازیابی", "ساخته شده" if info["recovery"] else "ساخته نشده", False),
     ]
 

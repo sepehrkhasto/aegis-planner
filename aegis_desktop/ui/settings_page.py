@@ -314,7 +314,7 @@ class SettingsPage(Page):
         self._sec["about"].addWidget(_bm, 0, Qt.AlignmentFlag.AlignHCenter)
         sc = self._sect("about", "shield", f"Aegis Planner  ·  نسخه‌ی {fa(__version__)}",
                   "برنامه‌ریز شخصی رمزنگاری‌شده، تمام‌آفلاین.")
-        sc.add_row("رمزنگاری", "کلید از رمز اصلی با PBKDF2‑SHA256 و ۶۰۰٬۰۰۰ تکرار مشتق می‌شود؛ داده با AES‑256‑GCM رمزنگاری و اصالت‌سنجی می‌شود.")
+        sc.add_row("رمزنگاری", "کلید از رمز اصلی با Argon2id (۶۴ مگابایت حافظه، ۳ دور) مشتق می‌شود؛ داده با AES‑256‑GCM رمزنگاری و اصالت‌سنجی می‌شود.")
         sc.add_row("حریم خصوصی", "به‌طور پیش‌فرض برنامه هیچ اتصال شبکه‌ای ندارد. تنها استثنا، بررسی اختیاری به‌روزرسانی است که فقط با روشن کردن خودت کار می‌کند؛ هیچ داده، آمار یا گزارشی از ولت خارج نمی‌شود.")
         self.upd = Switch()
         self.upd.toggled.connect(lambda v: self._pref("update_check", v))
