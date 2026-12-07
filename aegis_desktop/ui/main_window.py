@@ -7,7 +7,7 @@ import json
 import re
 import time
 
-from PyQt6.QtCore import QByteArray, QEasingCurve, QEvent, QObject, QPoint, QRect, QRectF, QSize, Qt, QTimer, QVariantAnimation, pyqtSignal
+from PyQt6.QtCore import QByteArray, QEasingCurve, QEvent, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer, QVariantAnimation, pyqtSignal
 from PyQt6.QtGui import QBrush, QColor, QFont, QGuiApplication, QIcon, QKeySequence, QLinearGradient, QPainter, QPen, QShortcut
 from PyQt6.QtWidgets import (QApplication, QBoxLayout, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
                              QListWidget, QListWidgetItem, QMainWindow, QSizePolicy, QSpacerItem, QStackedWidget, QStyle,
@@ -858,14 +858,30 @@ class MainWindow(QMainWindow):
         if key.startswith("backup_"):
             self._apply_backup_prefs()
 
+    def _theme_fx_ok(self, shell) -> bool:
+        return (shell is not None and shell.isVisible() and anim.MOTION[0] and self.store.is_unlocked
+                and shell.width() > 40 and QApplication.platformName() != "offscreen")
+
+    def _theme_origin(self, shell) -> QPointF:
+        """Where the new theme opens from: the pointer if it is over the window (it just clicked a theme), else the theme
+        dots in the sidebar, else the middle of the window (a theme changed by the clock or the keyboard)."""
+        from PyQt6.QtGui import QCursor
+        pos = shell.mapFromGlobal(QCursor.pos())
+        if shell.rect().contains(pos):
+            return QPointF(pos)
+        dots = getattr(self, "theme_dots", None)
+        if dots is not None and dots.isVisible():
+            return QPointF(dots.mapTo(shell, dots.rect().center()))
+        return QPointF(shell.rect().center())
+
     def apply_theme(self) -> None:
-        # a theme switch restyles the whole window: freeze paints, skip list animations (nothing moves), and let a picture
-        # of the old look melt away over the new one so the change reads as one soft step instead of a flicker
+        # a theme switch restyles the whole window: freeze paints, skip list animations (nothing moves), and open the new
+        # look as a circle from where it was chosen, its edge a band of lit brand-grid cells (theme_fx)
         shell = getattr(self, "shell", None)
-        snap = None
-        if shell is not None and shell.isVisible() and anim.MOTION[0] and self.store.is_unlocked \
-                and shell.width() > 40 and QApplication.platformName() != "offscreen":
+        snap = origin = None
+        if self._theme_fx_ok(shell):
             snap = shell.grab()
+            origin = self._theme_origin(shell)
         flip.SUSPEND[0] = True
         if shell is not None:
             shell.setUpdatesEnabled(False)
@@ -876,7 +892,8 @@ class MainWindow(QMainWindow):
             if shell is not None:
                 shell.setUpdatesEnabled(True)
         if snap is not None:
-            flip.melt(shell, snap)
+            from . import theme_fx
+            theme_fx.reveal(shell, snap, origin, self.theme == "dark")      # self.theme is the mode
 
     def _apply_theme_now(self) -> None:
         self.theme = theme.set_theme(self.prefs.get("palette", theme.DEFAULT_THEME))

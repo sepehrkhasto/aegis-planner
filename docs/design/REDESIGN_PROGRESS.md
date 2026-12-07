@@ -508,3 +508,6 @@ Known and left: line height 1.9 and per-paragraph alignment need a rich-text edi
 - **GitHub page**: `tools/readme_art.py` draws the artwork from the app's brand (hero dark/light with the animated colour grid and
   turning hue ring, feature cards EN/FA, security flow EN/FA, divider, slim headers, showcase, social preview); words are vector paths
   (Persian shaped by Qt). New README.md / README.fa.md, fresh screenshots (`docs/screenshots`). Tests: `tests/test_readme_brand.py`.
+- **Theme switch** (`ui/theme_fx.py`): the new theme opens as a circle from the pointer / theme dots / window centre; outside it a
+  picture of the old look, on its edge a band of lit 26 px grid cells (hue by direction x2.4 plus a per-cell tint), 720 ms InOutCubic,
+  off with Reduce motion. Replaces the 220 ms melt. Tests: `tests/test_theme_fx.py`.

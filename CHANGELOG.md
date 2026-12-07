@@ -13,6 +13,7 @@ The security release; the vault format stays compatible.
 - New recovery-key envelopes name their KDF (Argon2id); older ones still work.
 - Imported files are checked against Argon2id limits too (19 MiB to 1 GiB memory, 1 to 10 passes, 1 to 16 lanes), so a hostile file cannot exhaust memory.
 - Vault certificate, trust section, help and privacy texts show the real KDF.
+- Theme switch animation: the new theme opens as a circle from where it was chosen (pointer, theme dots, or the window centre), its edge a band of lit brand-grid cells in the hues of the wheel; about 0.7 s, off with Reduce motion.
 - New GitHub page: generated brand artwork (`tools/readme_art.py`), English and Persian READMEs, fresh screenshots.
 
 ## 3.1.0
