@@ -48,3 +48,13 @@ def test_readmes_offer_older_versions_and_warn_about_the_one_way_upgrade():
     assert "v2.11.10" in notes and "Argon2id" in notes and "[!IMPORTANT]" in notes
     wf = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
     assert "docs/release-notes/$v.md" in wf
+
+
+def test_alerts_sit_outside_html_blocks():
+    """GitHub only draws a «> [!IMPORTANT]» box at the top level: inside <div dir="rtl"> it shows the raw marker."""
+    for name in ("README.md", "README.fa.md", "docs/release-notes/3.2.0.md"):
+        depth = 0
+        for line in (ROOT / name).read_text(encoding="utf-8").splitlines():
+            depth += line.count("<div") - line.count("</div>")
+            if line.startswith("> [!"):
+                assert depth == 0, f"{name}: an alert inside a <div>"
