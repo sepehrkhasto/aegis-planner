@@ -10,10 +10,15 @@ The security release; the vault format stays compatible.
 
 - Key derivation is now **Argon2id** (RFC 9106: 64 MiB, 3 passes, 4 lanes), memory-hard, so guessing a password on a GPU or ASIC stays expensive. Requires `cryptography>=44`.
 - Vaults made with PBKDF2-SHA256 still open and are re-wrapped with Argon2id on their first successful unlock: same data key, same data, a new key envelope; backups that share the data key get the same envelope. A failed upgrade never blocks unlocking and is retried next time.
+- Before that upgrade the app pins one backup with the old envelope («پیش از ارتقای رمزنگاری»), so 2.x can still open a copy; a later password change re-keys it too.
 - New recovery-key envelopes name their KDF (Argon2id); older ones still work.
 - Imported files are checked against Argon2id limits too (19 MiB to 1 GiB memory, 1 to 10 passes, 1 to 16 lanes), so a hostile file cannot exhaust memory.
 - Vault certificate, trust section, help and privacy texts show the real KDF.
+- The green Sage Forest theme was removed; a saved choice of it opens as Noir.
 - Theme switch animation: the new theme opens as a circle from where it was chosen (pointer, theme dots, or the window centre), its edge a band of lit brand-grid cells in the hues of the wheel; about 0.7 s, off with Reduce motion.
+- «What's new» shows every version since the one you last saw (2.11.10 straight to 3.2.0 also shows 3.0 and 3.1).
+- Fixed: the Kanban lane menu (WIP limit) could crash when opened (found by `tools/chaos_gui.py`).
+- Release notes per version (`docs/release-notes/`), used by the release workflow; a «Versions» table in the READMEs links every older release.
 - New GitHub page: generated brand artwork (`tools/readme_art.py`), English and Persian READMEs, fresh screenshots.
 
 ## 3.1.0
@@ -31,7 +36,7 @@ The polish release; vault format, encryption and persistence are unchanged.
 The design release. The whole interface was rebuilt on one design system; vault format, encryption, backups and Jalali logic are unchanged.
 
 - New design language: floating glass sidebar, surface ladder, ambient light, one radius and spacing scale, one motion language (140/220/300 ms, one easing family), Reduce motion respected everywhere.
-- Six themes (Noir, Midnight, Sage Forest; Porcelain, Ivory, Navy Snow). Retired theme keys migrate automatically.
+- Five themes (Noir, Midnight; Porcelain, Ivory, Navy Snow). Retired theme keys migrate automatically.
 - New brand: the apex mark, «AEGIS» in Inter, nine semantic OKLCH hues stored per item.
 - Today: hero, habit chips, day timeline. Goals: roadmap view. Kanban: drop lanes, WIP limit. Notes: three panes. Trash: ledger. Reports, calendar, settings, forms and dialogs on the same system.
 - Interactive grid surface (cells light up under the pointer) on sign-in, Today, focus room and empty states.

@@ -3,8 +3,7 @@ import os, sys, math
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from PyQt6.QtCore import QPointF, QRectF, Qt
-from PyQt6.QtGui import (QColor, QFont, QFontDatabase, QGuiApplication, QImage, QLinearGradient, QPainter, QPainterPath, QPen,
-                         QRadialGradient)
+from PyQt6.QtGui import (QColor, QFont, QFontDatabase, QGuiApplication, QImage, QLinearGradient, QPainter, QPainterPath, QPen)
 app = QGuiApplication([])
 A = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "aegis_desktop", "assets", "fonts") + os.sep
 for f in ("Inter-Regular.ttf", "Inter-Medium.ttf", "Inter-SemiBold.ttf", "Inter-Bold.ttf", "Vazirmatn-400.ttf", "Vazirmatn-500.ttf", "Vazirmatn-600.ttf", "Vazirmatn-700.ttf"):

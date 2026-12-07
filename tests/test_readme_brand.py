@@ -38,3 +38,13 @@ def test_readmes_tell_the_current_story():
         assert "Argon2id" in t and f"v{__version__}" in t and f"Setup-{__version__}.exe" in t
         assert "hero-dark.svg" in t and "hero-light.svg" in t and "prefers-color-scheme" in t
     assert "features-fa.svg" in (ROOT / "README.fa.md").read_text(encoding="utf-8")
+
+
+def test_readmes_offer_older_versions_and_warn_about_the_one_way_upgrade():
+    for name in ("README.md", "README.fa.md"):
+        t = (ROOT / name).read_text(encoding="utf-8")
+        assert "releases/tag/v2.11.10" in t and "/releases)" in t and "[!IMPORTANT]" in t
+    notes = (ROOT / "docs" / "release-notes" / "3.2.0.md").read_text(encoding="utf-8")
+    assert "v2.11.10" in notes and "Argon2id" in notes and "[!IMPORTANT]" in notes
+    wf = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    assert "docs/release-notes/$v.md" in wf

@@ -628,7 +628,7 @@ def test_stat_rows_format():
 def test_week_seal_paints_balanced_in_every_theme_and_direction(rtl_pair):
     from aegis_desktop.ui.weekseal import paint_week_seal
     d = logic.week_summary(_week_vault(dt.date.today(), [1, 2, 3, 0, 1, 5, 2]))
-    for name in ("noir", "aegis-light", "sage-forest"):
+    for name in ("noir", "aegis-light", "midnight"):
         msgs = []
         qInstallMessageHandler(lambda _m, _c, s: msgs.append(s))
         try:
@@ -767,7 +767,7 @@ def test_icon_cache_is_keyed_by_colour_so_a_theme_change_repaints(qapp):
 def test_theme_set_is_three_brand_themes_plus_thirteen_curated():
     from aegis_desktop.ui import themes_data as td
     assert td.DOTS == ["noir", "ivory", "aegis-light"]
-    assert len(td.ORDER) == len(set(td.ORDER)) == len(td.THEMES) == 6
+    assert len(td.ORDER) == len(set(td.ORDER)) == len(td.THEMES) == 5
     assert td.ORDER[0] == "noir" and td.DEFAULT == td.SIGNATURE == "noir"
     for gone in ("obsidian", "noir-emerald", "noir-rose", "aegis", "mint", "sky", "blush", "onyx", "graphite", "goldblack", "contrast"):
         assert gone not in td.THEMES, gone
@@ -889,7 +889,7 @@ def test_theme_picker_reflows_between_two_and_five_columns(qapp):
     from aegis_desktop.ui import themes_data as td
     from aegis_desktop.ui.settings_widgets import ThemeCard, ThemePicker
     pk = ThemePicker(td.THEMES, td.ORDER)
-    assert len(pk.cards) == 6 == len(td.THEMES)
+    assert len(pk.cards) == 5 == len(td.THEMES)
     assert [ThemePicker.columns_for(w) for w in (100, 312, 500, 700, 900, 1400)] == [2, 2, 3, 4, 5, 5]
     for width in (330, 480, 640, 760, 900, 1300):
         pk.resize(width, 400)

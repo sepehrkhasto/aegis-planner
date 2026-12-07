@@ -307,7 +307,6 @@ class TaskDialog(PageEditorMixin, SheetDialog):
         """The full-page layout: a big title, two cards side by side (when / what), the sub-tasks, the notes - all visible at
         once, and a footer that stays in view. Cards stack under each other in a narrow window."""
         from PyQt6.QtWidgets import QBoxLayout
-        from .widgets import card
         self.notes.setMinimumHeight(120)
         self.notes.setMaximumHeight(16777215)
         self.subs.setMinimumHeight(120)
@@ -458,7 +457,6 @@ class GoalDialog(PageEditorMixin, SheetDialog):
 
     def _compose_page(self, msrow) -> None:
         from PyQt6.QtWidgets import QBoxLayout
-        from .widgets import card
         self.more = None
         self.desc.setMinimumHeight(120)
         self.desc.setMaximumHeight(16777215)
@@ -570,7 +568,6 @@ class HabitDialog(PageEditorMixin, SheetDialog):
         super().accept()
 
     def _compose_page(self) -> None:
-        from .widgets import card
         self.more = None
         cl = self.frame("ویرایش عادت" if self.habit else "عادت جدید", 640)
         self._big_title(self.name)

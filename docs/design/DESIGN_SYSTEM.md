@@ -48,7 +48,7 @@ rows are; (2) the one memorable element is the Persian date set large at the top
 | `danger` / `warn` / `ok` | overdue, at-risk, done | brand colour, decoration |
 | `focus` *(06.4)* | keyboard focus: input/button borders and the focus halo | decoration |
 
-**Themes (Phase 06):** six — dark: Noir (default), Midnight, Sage Forest · light: Porcelain, Ivory, Navy Snow. The ten
+**Themes:** five — dark: Noir (default), Midnight · light: Porcelain, Ivory, Navy Snow (Sage Forest retired in 3.2, saved choice -> Noir). The ten
 retired keys move to the closest survivor (`themes_data.RETIRED`, applied when prefs load, in `set_pref` and in auto theme).
 **Goal hues** never use the rose slot (it reads as «late»): `semantic.goal_color` shows it as violet, new goals skip it.
 

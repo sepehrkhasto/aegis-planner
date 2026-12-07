@@ -178,7 +178,6 @@ class RoadmapView(QWidget):
                    p.fontMetrics().elidedText(g.get("title", ""), Qt.TextElideMode.ElideRight, int(box.width() - 12)))
         p.setFont(small)
         left = logic.goal_days_left(g, self.today)
-        pct = self.prog.get(g["id"])
         horizon = dict(logic.GOAL_HORIZONS).get(g.get("horizon"), "")
         if done:
             sub, tone = f"{horizon}  ·  تکمیل شد", pal["ok"]

@@ -48,7 +48,7 @@ blank = not relevant. Updated as each feature is redesigned.
 | Kanban: work-in-progress limit | Butterfly, classic kanban | Adopted, optional (04.8) | View preference, amber when exceeded |
 | Trash: ledger rows + days-left warning | Things 3, Apple Notes «Recently deleted» | Adapted (04.9) | Amber in the last week |
 | Interactive grid background | GitHub product pages | Adapted (06) | Only on open surfaces; semantic hues; off under Reduce motion |
-| Six themes | Owner decision | Done (06) | Retired keys migrate automatically |
+| Five themes (Sage Forest retired in 3.2) | Owner decision | Done (06, 3.2) | Retired keys migrate automatically |
 | Floating glass sidebar | Owner directive, macOS sidebars | Adapted (06.1) | Translucent panel over painted light pools; no real blur |
 | Editors as pages with sections | Linear, Things 3 | Adapted (06.2) | Floating save bar; no boxes |
 | Monotone chart curves | Common charting practice | Adopted (06.5) | No overshoot |

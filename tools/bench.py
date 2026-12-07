@@ -127,7 +127,7 @@ def main() -> None:
     t0 = time.perf_counter()
     w.auth._create()
     settle()
-    print(f"create vault + first screen: {(time.perf_counter() - t0) * 1000:.0f} ms  (includes the 600k-round key derivation)")
+    print(f"create vault + first screen: {(time.perf_counter() - t0) * 1000:.0f} ms  (includes the Argon2id key derivation)")
     from aegis_desktop.ui import moments
     for o in w.shell.findChildren(moments._Doors):
         o.hide()

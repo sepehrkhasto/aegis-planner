@@ -15,13 +15,14 @@ from test_gui import setup_vault, win  # noqa: F401
 
 
 # ---------------------------------------------------------------- theme ---
-def test_new_theme_is_complete_and_applies_everywhere(win):
-    g, n = theme.THEMES["sage-forest"], theme.THEMES["noir"]
-    assert "sage-forest" in theme.THEME_ORDER and g["mode"] == "dark" and set(g["pal"]) == set(n["pal"])
-    assert g["fa"] and g["en"] and len(g["chart"]) == len(n["chart"])
+def test_the_retired_green_theme_moves_to_noir_and_applies_everywhere(win):
+    """3.2: Sage Forest was removed. A saved «sage-forest» (palette or the night half of auto theme) opens as Noir."""
+    assert "sage-forest" not in theme.THEMES and "sage-forest" not in theme.THEME_ORDER
+    assert theme.RETIRED["sage-forest"] == "noir" and theme.RETIRED["teal-night"] in theme.THEMES
+    assert all(v in theme.THEMES for v in theme.RETIRED.values())
     setup_vault(win)
     win.set_pref("palette", "sage-forest")
-    assert win.theme == "dark" and theme.PALETTES["dark"]["accent"].lower() == "#9dc08b"
+    assert win.theme == "dark" and theme.PALETTES["dark"]["accent"].lower() == theme.THEMES["noir"]["pal"]["accent"].lower()
     for k in win.pages:
         win.show_page(k); QTest.qWait(30)
         assert not win.pages[k].grab().isNull()

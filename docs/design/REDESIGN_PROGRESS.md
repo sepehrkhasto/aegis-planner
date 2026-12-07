@@ -511,3 +511,17 @@ Known and left: line height 1.9 and per-paragraph alignment need a rich-text edi
 - **Theme switch** (`ui/theme_fx.py`): the new theme opens as a circle from the pointer / theme dots / window centre; outside it a
   picture of the old look, on its edge a band of lit 26 px grid cells (hue by direction x2.4 plus a per-cell tint), 720 ms InOutCubic,
   off with Reduce motion. Replaces the 220 ms melt. Tests: `tests/test_theme_fx.py`.
+
+## Phase 20 · final review and release preparation (3.2.0, 2026-12-07)
+- **Pre-upgrade backup**: before the Argon2id upgrade a pinned backup with the PBKDF2 envelope is kept for older versions
+  (skipped by the upgrade's re-wrap, re-keyed by a password change). Out-of-memory in Argon2id is a clean refusal.
+- **What's new** spans every version since `seen_version` (2.11.10 -> 3.2.0 shows 3.0, 3.1, 3.2).
+- **Static analysis** (ruff F/E9/B/PLE): no defects; 34 dead imports/variables removed. **pip-audit**: no known vulnerabilities in
+  requirements.txt or requirements-dev.txt.
+- **PyInstaller** build on Linux: every new module and the Argon2id binding are in the package; the frozen 3.2.0 binary starts.
+- **chaos_gui**: 6 seeds x 2000 random actions, 0 errors, 0 Qt warnings (the first round found the Kanban lane-menu crash, fixed + test).
+- **memcheck**: PASS (+15 MB over 300 switches, widgets flat). **bench**: 20 000 tasks open in 322 ms (Argon2id included), search 20 ms
+  max per key, no leaks over 400 switches.
+- **Visual**: 12 pages x 6 themes at 1280x800, and Noir/Porcelain at 1100x700 and 1920x1080: consistent.
+- **Release**: `docs/release-notes/3.2.0.md` (EN/FA, one-way upgrade warning, link to 2.11.10) feeds the release workflow; READMEs
+  have a «Versions» table; `docs/PUBLISHING.fa.md` rewritten for this repository.

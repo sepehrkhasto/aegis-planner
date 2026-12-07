@@ -13,14 +13,13 @@ import math
 import random
 
 from PyQt6.QtCore import QElapsedTimer, QPointF, QRectF, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import (QBrush, QColor, QCursor, QFont, QFontMetricsF, QGuiApplication, QKeyEvent, QLinearGradient, QPainter,
-                         QPainterPath, QPen, QRadialGradient)
+from PyQt6.QtGui import (QBrush, QColor, QCursor, QGuiApplication, QKeyEvent, QPainter,
+                         QRadialGradient)
 from PyQt6.QtWidgets import QPushButton, QWidget
 
 from . import sfx, theme
-from .brand import apex_path, display_font
 from .grid_glow import GridGlow
-from .semantic import HUES, _oklch
+from .semantic import _oklch
 from .themes_data import _mix
 
 SHOTS = (("rings", 0.0, 1.6),)

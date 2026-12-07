@@ -45,9 +45,22 @@ which passes unchanged except where a test asserted the old look.
 
 - Full suite, last complete run before the final edits: 1058 passed, 2 skipped (Phase 07).
 - Full suite for 3.2.0: see the line at the bottom of this file.
-- `tools/memcheck.py`: PASS, +13 MB over 300 page switches, widget count 1125 → 1125.
-- `tools/bench.py`: search typing at 20 000 tasks max 20 ms per key; 400 page switches + 4 theme switches: no growth.
-- Screens rendered with `tools/design_shots.py`: 12 pages x 6 themes at 1280x800; Noir and Porcelain at 1100x700 and 1920x1080.
+- `tools/memcheck.py` (3.2.0): PASS, +15 MB over 300 page switches, widget count 1150 → 1150.
+- `tools/bench.py` (3.2.0): 20 000 tasks open in 322 ms with Argon2id; search typing max 20 ms per key; 400 page switches + 4 theme
+  switches: no growth.
+- `tools/chaos_gui.py` (3.2.0): 6 seeds x 2000 random actions (clicks, drags, typing, theme changes, lock/unlock, resizes): 0 errors,
+  0 Qt warnings, after fixing the one crash its first round found (Kanban lane menu).
+- Static analysis (ruff F/E9/B/PLE) and `pip-audit` on both requirement files: no defects, no known vulnerabilities.
+- PyInstaller build (Linux): all modules and the Argon2id binding bundled; the frozen 3.2.0 binary starts.
+- Screens rendered with `tools/design_shots.py`: 12 pages x 6 themes at 1280x800 (before Sage Forest was retired); Noir and
+  Porcelain at 1100x700 and 1920x1080.
+
+## Version 3.2.0 in one paragraph
+
+Argon2id (RFC 9106: 64 MiB, t=3, p=4) for every new key envelope; older PBKDF2 vaults open and are re-wrapped on first unlock,
+with one pinned PBKDF2 backup kept for older versions. Five themes (Sage Forest retired; a saved choice opens as Noir). Theme
+switch reveal (a circle edged with lit grid cells). «What's new» spans every version since the one last seen. New GitHub page
+generated from the brand (`tools/readme_art.py`), release notes per version, a «Versions» table linking 2.11.10.
 
 ## Remaining limitations
 
@@ -58,4 +71,4 @@ which passes unchanged except where a test asserted the old look.
 - At 1920 px wide the reading-column pages keep their max width, so they leave open space by design.
 - The installer is still unsigned (SmartScreen warning).
 
-**Full suite for 3.2.0: 1114 passed, 2 skipped (7 min 5 s), run after the last code change.**
+**Full suite for 3.2.0: 1125 passed, 2 skipped (7 min 4 s), run after the last code change.**

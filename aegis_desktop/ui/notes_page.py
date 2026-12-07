@@ -15,7 +15,7 @@ from __future__ import annotations
 import datetime as dt
 
 from PyQt6.QtCore import QEvent, QRectF, QSize, QStringListModel, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QColor, QFontMetricsF, QKeySequence, QPainter, QPen, QShortcut
+from PyQt6.QtGui import QColor, QKeySequence, QPainter, QPen, QShortcut
 from PyQt6.QtWidgets import (QApplication, QHBoxLayout, QCompleter, QFrame, QLineEdit, QMenu, QScrollArea, QStackedWidget, QVBoxLayout, QWidget)
 
 from ..core import jalali, logic
@@ -24,7 +24,7 @@ from ..core.store import uid
 from . import dialogs, flip, icons
 from .anim import MOTION
 from .empty import EmptyOverlay
-from .fx_widgets import Combo, GlowSearch, PinButton, _fpal
+from .fx_widgets import GlowSearch, PinButton, _fpal
 from .note_blocks import BlockFrame
 from .notes_board import (DEFAULT_VARIANT, NotesBoard, PaperFrame, VariantPicker, checklist_stats, variant_colors, variant_of)
 from .notes_side import NotesSidebar, VRule
@@ -33,7 +33,7 @@ from .pages import Page, _neg
 from .premium import NoteEditor, style_menu
 from .theme import PALETTES
 from .theme import rr as _rad
-from .system import BAR_H, ChipToggle, page_head, toolbar
+from .system import BAR_H
 from .tokens import PAGE
 from .widgets import button, label
 

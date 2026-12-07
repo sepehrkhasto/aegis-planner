@@ -21,7 +21,7 @@ import random
 
 from PyQt6.QtCore import QEasingCurve, QPointF, QRectF, Qt, QTimer, QVariantAnimation
 from PyQt6.QtGui import (QBrush, QColor, QCursor, QFont, QFontDatabase, QImage, QLinearGradient, QPainter, QPainterPath,
-                         QPen, QPixmap, QPolygonF, QRadialGradient, QTransform)
+                         QPen, QPixmap, QPolygonF, QRadialGradient)
 from PyQt6.QtWidgets import QFrame, QSizePolicy, QWidget
 
 from . import theme

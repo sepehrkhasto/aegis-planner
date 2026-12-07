@@ -65,6 +65,8 @@ def test_legacy_vault_opens_and_is_upgraded_once(tmp_path):
     assert raw["kdf"] == "Argon2id" and raw["memory"] == 64 * 1024 and raw["salt"] != old["salt"]
     assert crypto.unlock(PW, KeyMeta.from_dict(raw)) == bytes(s._dek)          # same data key, new envelope
     for b in s.list_backups():                                                 # backups got the same envelope
+        if "-before-kdf-upgrade" in b.stem:
+            continue                                                            # ... except the pinned copy for older versions
         bb = json.loads(b.read_text(encoding="utf-8"))
         assert bb["kdf"] == "Argon2id" and bb["wrappedKey"] == raw["wrappedKey"]
     s.lock(); s._raw = None
@@ -174,3 +176,52 @@ def test_change_password_from_argon2_drops_nothing_stale(tmp_path):
 def test_describe_and_certificate_line():
     assert crypto.describe({"kdf": "Argon2id", "memory": 65536, "iterations": 3, "lanes": 4}) == "Argon2id · 64 MiB · t=3 · p=4"
     assert crypto.describe({"kdf": "PBKDF2-SHA256", "iterations": 600000}) == "PBKDF2-SHA256 · 600,000"
+
+
+def test_a_pinned_pbkdf2_backup_is_kept_for_older_versions(tmp_path):
+    _make_legacy_vault(tmp_path)
+    s = VaultStore(tmp_path); s.unlock(PW)
+    pinned = [b for b in s.list_backups() if "-before-kdf-upgrade" in b.stem]
+    assert len(pinned) == 1 and pinned[0].stem.endswith("-keep")
+    b = json.loads(pinned[0].read_text(encoding="utf-8"))
+    assert b["kdf"] == "PBKDF2-SHA256" and "memory" not in b                   # what 3.1 and earlier can open
+    dek = crypto.unlock(PW, KeyMeta.from_dict(b))
+    assert crypto.decrypt_vault(dek, b["ciphertextIv"], b["ciphertext"])["tasks"][0]["title"] == "از نسخهٔ قدیم"
+    assert s.backup_meta(pinned[0])["label"].startswith("پیش از ارتقای رمزنگاری")
+    others = [x for x in s.list_backups() if x != pinned[0]]
+    assert others and all(json.loads(x.read_text(encoding="utf-8"))["kdf"] == "Argon2id" for x in others)
+    s.lock(); s._raw = None; s.unlock(PW)                                       # no second copy on the next unlock
+    assert len([b for b in s.list_backups() if "-before-kdf-upgrade" in b.stem]) == 1
+
+
+def test_a_password_change_rekeys_the_pinned_backup_too(tmp_path):
+    _make_legacy_vault(tmp_path)
+    s = VaultStore(tmp_path); s.unlock(PW)
+    s.change_password("brand new password 55")
+    pinned = [b for b in s.list_backups() if "-before-kdf-upgrade" in b.stem][0]
+    b = json.loads(pinned.read_text(encoding="utf-8"))
+    assert b["kdf"] == "Argon2id"
+    with pytest.raises(WrongPassword):
+        crypto.unlock(PW, KeyMeta.from_dict(b))                                 # the old password opens nothing any more
+
+
+def test_postponed_upgrade_does_not_pile_up_pinned_copies(tmp_path, monkeypatch):
+    _make_legacy_vault(tmp_path)
+    s = VaultStore(tmp_path)
+    monkeypatch.setattr(VaultStore, "save", lambda self: (_ for _ in ()).throw(OSError("disk full")))
+    s.unlock(PW); s.lock(); s._raw = None
+    s.unlock(PW); s.lock(); s._raw = None
+    monkeypatch.undo()
+    s.unlock(PW)
+    assert len([b for b in s.list_backups() if "-before-kdf-upgrade" in b.stem]) == 1
+
+
+def test_out_of_memory_during_derivation_is_a_clean_refusal(tmp_path, monkeypatch):
+    s = VaultStore(tmp_path); s.create(PW); s.lock(); s._raw = None
+
+    class Boom:
+        def __init__(self, **_k): pass
+        def derive(self, _s): raise MemoryError("no memory")
+    monkeypatch.setattr(crypto, "_Argon2id", Boom)
+    with pytest.raises(VaultError):
+        s.unlock(PW)

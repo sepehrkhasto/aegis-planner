@@ -1,129 +1,157 @@
 <div dir="rtl" align="right">
 
-# راهنمای گام‌به‌گام انتشار روی GitHub (برای مبتدی)
+# راهنمای انتشار Aegis Planner ۳٫۲٫۰ روی GitHub
 
-این راهنما فرض می‌کند هیچ‌چیز نصب نیست. مسیر: **حساب ← نصب Git ← ساخت مخزن ← آپلود کد ← تنظیمات ← انتشار فایل exe**. نام کاربری گیت‌هابِ خودت را در متن جای `YOUR_USERNAME` بگذار.
+این راهنما برای وضعیت فعلی نوشته شده است: مخزن `sepehrkhasto/aegis-planner` از قبل روی GitHub هست و نسخهٔ **۲٫۱۱٫۱۰** در بخش Releases منتشر شده است. نسخهٔ تازه در فایل `aegis-planner-3.2.0.bundle` است. این فایل همهٔ کامیت‌های تازه را دارد و روی همان تاریخچهٔ فعلی مخزن سوار می‌شود.
 
-## ۱. ساخت حساب GitHub
+در پایان این کارها انجام شده است:
+- شاخهٔ `main` کاملاً نسخهٔ ۳٫۲٫۰ است، با README تازه، برند تازه و اسکرین‌شات‌های تازه.
+- Release تازهٔ **Aegis Planner 3.2.0** با فایل نصب، نسخهٔ بدون نصب و فایل هش ساخته شده و برچسب Latest دارد.
+- نسخهٔ **۲٫۱۱٫۱۰** همان‌طور که هست می‌ماند و همیشه قابل دانلود است. کدش هم زیر برچسب `v2.11.10` باقی است.
 
-1. به github.com برو و Sign up بزن (ایمیل، رمز، نام کاربری).
-2. ایمیل را تأیید کن.
-3. **حتماً** احراز هویت دومرحله‌ای را روشن کن: Settings ← Password and authentication ← Two-factor authentication. کدهای بازیابی را جایی امن نگه دار.
-4. توصیهٔ حریم خصوصی: Settings ← Emails ← تیک «Keep my email addresses private» و «Block command line pushes that expose my email». آدرس noreply خودت (مثل `12345+USERNAME@users.noreply.github.com`) همان‌جا نوشته شده است.
+مدت کار: حدود ۱۰ دقیقه کار دستی و ۲۰ تا ۳۰ دقیقه صبر برای ساخت خودکار.
 
-## ۲. نصب Git
+---
 
-1. از git-scm.com نسخهٔ Windows را دانلود و نصب کن. **همهٔ گزینه‌ها را پیش‌فرض بگذار** (فقط Next بزن)، چون پیش‌فرض‌ها درست‌اند.
-2. بعد از نصب، پوشه‌ای را در File Explorer باز کن، کلیک راست ← **Open Git Bash here** (یا PowerShell). دستورها را همان‌جا بزن.
-3. یک‌بار هویتت را معرفی کن (ایمیل noreply بخش ۱):
+## ۰. پیش‌نیازها (فقط یک‌بار)
 
-```bash
-git config --global user.name "نام یا نام کاربری تو"
-git config --global user.email "12345+YOUR_USERNAME@users.noreply.github.com"
+۱. **Git**: اگر نصب نیست، از git-scm.com نسخهٔ Windows را بگیر و با گزینه‌های پیش‌فرض نصب کن.<br>
+۲. یک PowerShell باز کن (کلید Windows، بنویس PowerShell، Enter) و هویتت را معرفی کن:
+
+</div>
+
+```powershell
+git config --global user.name "Sepehr"
+git config --global user.email "YOUR_ID+sepehrkhasto@users.noreply.github.com"
 ```
 
-## ۳. ساخت مخزن (Repository) خالی
+<div dir="rtl" align="right">
 
-1. در GitHub، بالا سمت راست **+ ← New repository**.
-2. Repository name: `aegis-planner` (یا هر نام دلخواه).
-3. Description: «Offline encrypted planner for Windows (Persian, Jalali calendar)».
-4. **Public** را انتخاب کن (برای اینکه مردم کد و فایل exe را ببینند و Actions رایگان باشد).
-5. **هیچ‌کدام** از «Add a README file»، «.gitignore» و «license» را تیک نزن؛ این فایل‌ها داخل زیپ هستند.
-6. **Create repository** را بزن. صفحه‌ای با آدرس `https://github.com/YOUR_USERNAME/aegis-planner.git` نشان می‌دهد.
+آدرس noreply را از GitHub ← Settings ← Emails بردار.
 
-## ۴. آپلود کد
+---
 
-آپلود از طریق وب‌سایت برای این پروژه مناسب نیست (محدودیت ۱۰۰ فایل در هر بار)؛ از Git استفاده کن.
+## ۱. گرفتن مخزن روی کامپیوتر
 
-۱. زیپ `aegis-planner-3.2.0-github.zip` را **Extract All** کن. پوشهٔ بیرون‌آمده را باز کن (جایی که `README.md` و `LICENSE` هست).
-۲. داخل آن پوشه Git Bash را باز کن و آدرس مخزن را در فایل‌ها جایگزین کن:
+اگر قبلاً مخزن را clone کرده‌ای، به همان پوشه برو و این قدم را رد کن. فقط مطمئن شو تغییر ذخیره‌نشده‌ای نداری (`git status` باید بگوید `nothing to commit`).
 
-```bash
-python tools/set_repo.py YOUR_USERNAME
+</div>
+
+```powershell
+cd $HOME\Desktop
+git clone https://github.com/sepehrkhasto/aegis-planner.git
+cd aegis-planner
 ```
 
-(اگر نام مخزن را عوض کردی: `python tools/set_repo.py YOUR_USERNAME/نام-مخزن`. اگر `python` شناخته نشد، آن را از python.org نصب کن یا فایل‌های `sepehrkhasto/aegis-planner` را در README.md، README.fa.md، CONTRIBUTING.md، docs/BUILD.md و aegis_desktop/__init__.py با دست ویرایش کن.)
+<div dir="rtl" align="right">
 
-۳. مخزن محلی بساز و اولین کامیت را بزن:
+## ۲. اضافه کردن نسخهٔ تازه از فایل bundle
 
-```bash
-git init -b main
-git add .
-git status
+فایل bundle در `C:\Users\Sepehr\Desktop\New folder\` است. روی شاخهٔ `main` بمان و آن را pull کن:
+
+</div>
+
+```powershell
+git checkout main
+git pull origin main
+git pull "C:\Users\Sepehr\Desktop\New folder\aegis-planner-3.2.0.bundle" release/3.2.0
+git log --oneline -5
 ```
 
-در خروجی `git status` باید فقط فایل‌های پروژه را ببینی. اگر فایلی مثل `vault.aegis`، `prefs.json`، `*.pfx` یا `backups/` دیدی، **متوقف شو**؛ `.gitignore` باید آن‌ها را کنار بگذارد و هرگز نباید داخل مخزن عمومی بروند. اگر درست بود:
+<div dir="rtl" align="right">
 
-```bash
-git commit -m "Initial release 3.2.0"
-git remote add origin https://github.com/YOUR_USERNAME/aegis-planner.git
-git push -u origin main
+در خروجی `git log` باید این چهار کامیت را بالای فهرست ببینی:
+
+- `Phase 20: final review and release preparation for 3.2.0`
+- `Theme switch: the new theme opens as a circle …`
+- `Aegis Planner 3.2.0: Argon2id key derivation and a new GitHub page`
+- `Aegis Planner 3.1.0: rich note editor, …`
+
+اگر پیغام `Fast-forward` آمد، همه‌چیز درست است.
+
+> اگر git گفت `fatal: refusing to merge unrelated histories` یا تداخل (conflict) گزارش کرد، ادامه نده. متن خطا را برای من بفرست.
+
+**بررسی امنیتی پیش از push:** دستور زیر نباید هیچ خروجی بدهد. اگر فایلی مثل `vault.aegis`، `prefs.json`، `backups` یا `*.pfx` دیدی، **متوقف شو**:
+
+</div>
+
+```powershell
+git ls-files | Select-String -Pattern "vault\.aegis|prefs\.json|backups/|\.pfx$|\.env$"
 ```
 
-۴. هنگام `git push` یک پنجرهٔ ورود (Git Credential Manager) باز می‌شود؛ **Sign in with your browser** را بزن و تأیید کن. (رمز حساب را در ترمینال نمی‌پذیرد؛ از همین مرورگر یا Personal Access Token استفاده می‌شود.)
+<div dir="rtl" align="right">
 
-۵. صفحهٔ مخزن را تازه کن: README با تصاویر باید نمایش داده شود.
+## ۳. فرستادن کد به GitHub
 
-> هشدارهای `LF will be replaced by CRLF` در ویندوز عادی هستند.
+</div>
 
-## ۵. تنظیمات مخزن (یک‌بار)
+```powershell
+git push origin main
+```
 
-در صفحهٔ مخزن:
+<div dir="rtl" align="right">
 
-- **About** (چرخ‌دنده کنار About): توضیح کوتاه و Topics مثل `planner`, `pyqt6`, `jalali`, `persian`, `encryption`, `offline`, `windows`.
-- **Settings ← Code security** (یا Advanced Security) ← **Private vulnerability reporting: Enable**، تا گزارش‌های امنیتی خصوصی برسند (SECURITY.md به آن اشاره می‌کند).
-- **Settings ← Actions ← General ← Workflow permissions**: اگر گزینه‌ها دیدی، **Read and write permissions** را انتخاب و Save کن (برای ساخت Release لازم است).
-- تب **Actions**: workflow با نام `tests` پس از push خودکار اجرا می‌شود (چند دقیقه). تیک سبز یعنی همهٔ تست‌ها در ویندوز GitHub گذشته‌اند.
+- پنجرهٔ ورود Git Credential Manager باز می‌شود. **Sign in with your browser** را بزن و تأیید کن.
+- صفحهٔ مخزن را در مرورگر تازه کن. README تازه با بنر رنگی متحرک باید دیده شود.
+- به تب **Actions** برو. اجرای `tests` خودکار شروع می‌شود و حدود ۱۰ تا ۱۵ دقیقه طول می‌کشد. **صبر کن تا تیک سبز بخورد.** اگر قرمز شد، روی اجرا کلیک کن، گام قرمز را باز کن و متن خطا را برای من بفرست.
 
-## ۶. انتشار برنامه (exe) کنار کد
+## ۴. ساختن Release نسخهٔ ۳٫۲٫۰
 
-دو راه دارد. راه خودکار پیشنهاد می‌شود.
+وقتی تست‌ها سبز شد:
 
-### راه الف (خودکار، پیشنهادی)
+</div>
 
-نسخه‌ی داخل کد `3.2.0` است؛ برچسب (tag) باید دقیقاً `v3.2.0` باشد.
-
-```bash
+```powershell
 git tag v3.2.0
 git push origin v3.2.0
 ```
 
-- به تب **Actions** برو؛ workflow `release` شروع می‌شود (۱۵ تا ۳۰ دقیقه): تست ← PyInstaller ← Inno Setup ← فایل‌ها ← SHA256.
-- بعد از موفقیت، در صفحهٔ اصلی مخزن، ستون راست، بخش **Releases** نسخهٔ `Aegis Planner 3.2.0` با این فایل‌ها ظاهر می‌شود:
+<div dir="rtl" align="right">
+
+- در تب **Actions**، اجرای `release` شروع می‌شود (۱۵ تا ۳۰ دقیقه): تست‌ها، ساخت برنامه با PyInstaller، ساخت نصب‌کننده با Inno Setup، نسخهٔ بدون نصب و هش‌ها.
+- بعد از تیک سبز، در صفحهٔ اصلی مخزن، ستون راست، **Releases** را باز کن. **Aegis Planner 3.2.0** با برچسب **Latest** و این فایل‌ها آنجاست:
   - `AegisPlanner-Setup-3.2.0.exe` (نصب‌کننده)
   - `AegisPlanner-portable-3.2.0.zip` (بدون نصب)
-  - `SHA256SUMS.txt` (و هش‌ها در توضیحات)
-- کاربر با کلیک روی همین فایل‌ها دانلود می‌کند. لینک ثابت «آخرین نسخه»: `https://github.com/YOUR_USERNAME/aegis-planner/releases/latest`.
+  - `SHA256SUMS.txt`
+- متن Release از فایل `docs/release-notes/3.2.0.md` برداشته می‌شود و انگلیسی و فارسی است، همراه هشدار یک‌طرفه بودن ارتقا و لینک نسخهٔ ۲٫۱۱٫۱۰.
+- **۲٫۱۱٫۱۰ خودکار سر جایش می‌ماند**. برچسب Latest خودش به ۳٫۲٫۰ منتقل می‌شود. اگر خواستی عنوانش را عوض کنی: روی Release ۲٫۱۱٫۱۰ ← آیکن مداد (Edit) ← عنوان را بکن `Aegis Planner 2.11.10 (classic)` ← **Update release**.
 
-اگر workflow قرمز شد: روی اجرای ناموفق کلیک کن، گام قرمز را باز کن و متن خطا را برای من بفرست.
+> اگر گام «Check that the tag matches the version» قرمز شد، یعنی برچسب با نسخهٔ داخل کد یکی نیست. برچسب باید دقیقاً `v3.2.0` باشد.
+> برای پاک کردن برچسب اشتباه: `git tag -d v3.2.0` و `git push origin :refs/tags/v3.2.0`.
 
-### راه ب (دستی)
+## ۵. ظاهر صفحهٔ مخزن (یک‌بار)
 
-1. روی ویندوز، `build_windows.bat` را اجرا کن؛ فایل `installer_output\AegisPlanner-Setup-3.2.0.exe` ساخته می‌شود.
-2. هش را بگیر: `Get-FileHash .\installer_output\AegisPlanner-Setup-3.2.0.exe -Algorithm SHA256`
-3. در GitHub: **Releases ← Draft a new release** ← در Choose a tag بنویس `v3.2.0` و Create new tag ← عنوان بنویس ← فایل exe را به کادر «Attach binaries» **بکش و رها کن** ← هش را در توضیحات بگذار ← **Publish release**.
+۱. **About** (چرخ‌دندهٔ کنار About در صفحهٔ اصلی مخزن):
+   - **Description:** `Encrypted, offline, Persian-first planner for Windows. Argon2id + AES-256-GCM, Jalali calendar, five themes.`
+   - **Topics:** `planner` `productivity` `pyqt6` `persian` `farsi` `rtl` `jalali` `encryption` `argon2` `aes-gcm` `offline` `privacy` `windows` `desktop-app`
+   - تیک **Releases** را روشن بگذار.
+۲. **تصویر پیش‌نمایش** (همان تصویری که وقتی لینک مخزن را در تلگرام یا توییتر می‌فرستی نشان داده می‌شود): Settings ← General ← بخش **Social preview** ← **Edit** ← **Upload an image** ← فایل `docs/brand/social-preview.png` را انتخاب کن.
+۳. **گزارش امنیتی خصوصی**: Settings ← Code security ← **Private vulnerability reporting: Enable**. فایل SECURITY.md به این گزینه اشاره می‌کند.
+۴. **مجوز workflow**: Settings ← Actions ← General ← Workflow permissions ← **Read and write permissions** ← Save. اگر از قبل روشن است، کاری لازم نیست. برای ساختن Release لازم است.
 
-## ۷. انتشار نسخهٔ بعدی (هر بار)
+## ۶. پاک‌سازی (اختیاری)
 
-۱. نسخه را در همهٔ جاها عوض کن (فهرست در `docs/BUILD.md` بخش «Releasing a new version»)، تست‌ها را بگیر.
-۲. `CHANGELOG.md` را به‌روز کن.
-۳. دستورها:
+شاخهٔ `release/3.2.0` فقط داخل bundle بود و روی GitHub ساخته نشده است، پس چیزی برای پاک کردن نیست. فایل bundle را هم بعد از انتشار می‌توانی پاک کنی.
 
-```bash
+---
+
+## نسخه‌های بعدی (هر بار)
+
+۱. شمارهٔ نسخه را در همهٔ جاها عوض کن (فهرستش در `docs/BUILD.md`، بخش «Releasing a new version»)، `CHANGELOG.md` را به‌روز کن و اگر خواستی `docs/release-notes/<نسخه>.md` بنویس.<br>
+۲. تست‌ها را بگیر، بعد:
+
+</div>
+
+```powershell
 git add .
-git commit -m "Release 2.11.11"
+git commit -m "Release 3.2.1"
 git push
-git tag v2.11.11
-git push origin v2.11.11
+git tag v3.2.1
+git push origin v3.2.1
 ```
 
-۴. صبر کن تا workflow تمام شود؛ Release تازه خودکار ساخته می‌شود. اگر بررسی به‌روزرسانی را در برنامه روشن کرده باشند، خبر نسخهٔ جدید را می‌گیرند.
+<div dir="rtl" align="right">
 
-## ۸. نکته‌های مهم
-
-- **هرگز** فایل ولت، پشتیبان، رمز، کلید بازیابی یا گواهی امضا (`.pfx`) را commit نکن. اگر اشتباه رفت، فقط حذف فایل کافی نیست (در تاریخچه می‌ماند)؛ رمز را عوض کن و از من بپرس چطور تاریخچه پاک شود.
-- فایل exe را داخل خود مخزن commit نکن؛ جایش **Releases** است (حجم مخزن بالا نمی‌رود).
-- هشدار SmartScreen برای فایل بدون امضا طبیعی است و در README توضیح داده شده است.
-- لایسنس GPL‑3.0 یعنی هر کسی می‌تواند کد را استفاده، تغییر و منتشر کند، به شرط اینکه نسخهٔ تغییریافته را هم با GPL و همراه سورس منتشر کند.
+۳. صبر کن تا `release` تمام شود. Release تازه خودکار ساخته می‌شود و نسخه‌های قبلی همه سر جایشان می‌مانند. کسانی که «بررسی به‌روزرسانی» را در تنظیمات روشن کرده‌اند، خبر نسخهٔ تازه را در برنامه می‌بینند.
 
 </div>

@@ -147,9 +147,9 @@ def test_day_seal_takes_about_a_second(win):
 
 
 # ---------------------------------------------------------------------------------------- 06 polish ---
-def test_six_themes_and_every_retired_key_has_a_home():
-    assert theme.THEME_ORDER == ["noir", "midnight", "sage-forest", "aegis-light", "ivory", "navy-snow"]
-    assert [theme.THEMES[k]["mode"] for k in theme.THEME_ORDER] == ["dark"] * 3 + ["light"] * 3
+def test_five_themes_and_every_retired_key_has_a_home():
+    assert theme.THEME_ORDER == ["noir", "midnight", "aegis-light", "ivory", "navy-snow"]
+    assert [theme.THEMES[k]["mode"] for k in theme.THEME_ORDER] == ["dark"] * 2 + ["light"] * 3
     for old, new in theme.RETIRED.items():
         assert new in theme.THEMES and theme.resolve(old) == new
     assert theme.resolve("nonsense") == theme.DEFAULT_THEME
@@ -158,6 +158,8 @@ def test_six_themes_and_every_retired_key_has_a_home():
 def test_set_pref_stores_the_successor_of_a_retired_theme(win):
     setup_vault(win)
     win.set_pref("palette", "coffee")
+    assert win.prefs["palette"] == "noir"
+    win.set_pref("palette", "sage-forest")                          # 3.2: the green theme is gone, its users land on Noir
     assert win.prefs["palette"] == "noir"
     win.set_pref("palette", "aqua")
     assert win.prefs["palette"] == "navy-snow" and win.theme == "light"

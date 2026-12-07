@@ -33,14 +33,14 @@ def test_every_theme_keeps_readable_text():
 
 def test_new_themes_apply_and_sidebar_dots_survive(win):
     setup_vault(win)
-    win.set_pref("palette", "sage-forest")
+    win.set_pref("palette", "midnight")
     assert win.theme == "dark"
     assert win.theme_dots.cur == win.theme_dots.order[0]                    # not in the capsule: no dot claims it
     for k in win.pages:
         win.show_page(k); QTest.qWait(30)
         assert not win.pages[k].grab().isNull()
     st = win.pages["settings"]; st.refresh()
-    assert "sage-forest" in st.picker.cards
+    assert "midnight" in st.picker.cards and "sage-forest" not in st.picker.cards
 
 
 def test_card_sheen_paints_on_dark_and_light(win):

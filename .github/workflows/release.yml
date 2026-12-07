@@ -70,9 +70,10 @@ jobs:
           $v = "${{ steps.ver.outputs.version }}"
           $sums = (Get-Content installer_output\SHA256SUMS.txt -Raw).TrimEnd()
           $fence = '```'
+          $intro = if (Test-Path "docs/release-notes/$v.md") { (Get-Content "docs/release-notes/$v.md" -Raw -Encoding utf8).TrimEnd() } else { "## Aegis Planner $v" }
           $notes = @(
-            "## Aegis Planner $v", "",
-            "See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md).", "",
+            $intro, "",
+            "Full history: [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md) · Older versions: [all releases](https://github.com/${{ github.repository }}/releases)", "",
             "### SHA-256", "", $fence, $sums, $fence, "",
             "The installer is not code-signed, so Windows SmartScreen may warn. Verify the hash with ``Get-FileHash <file> -Algorithm SHA256`` (see the README)."
           ) -join "`n"

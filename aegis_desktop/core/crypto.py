@@ -75,7 +75,10 @@ def _derive(secret: bytes, salt: bytes, iterations: int) -> bytes:
 def _argon2(secret: bytes, salt: bytes, memory: int, passes: int, lanes: int) -> bytes:
     if _Argon2id is None:
         raise ValueError("Argon2id is not available in this build")
-    return _Argon2id(salt=salt, length=32, iterations=passes, lanes=lanes, memory_cost=memory).derive(secret)
+    try:
+        return _Argon2id(salt=salt, length=32, iterations=passes, lanes=lanes, memory_cost=memory).derive(secret)
+    except MemoryError as exc:                     # a machine that cannot spare the memory: a clear refusal, not a crash
+        raise ValueError("not enough memory for the key derivation") from exc
 
 
 def params_ok(d: dict) -> bool:

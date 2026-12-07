@@ -62,9 +62,12 @@ python tools\bench.py
    - `packaging/version_info.txt` (`filevers`, `prodvers`, `FileVersion`, `ProductVersion`)
    - `packaging/installer.iss` (`AppVersion`)
    - a new entry in `aegis_desktop/ui/whatsnew.py` and in `CHANGELOG.md`
+   - `README.md` / `README.fa.md` (download badge, the «Versions» table, the `Get-FileHash` line)
+   - optional: `docs/release-notes/<version>.md`, the text of the GitHub Release (English and Persian)
 2. Run the tests.
-3. Commit, then tag and push: `git tag v2.11.11 && git push origin main --tags`.
-4. The `release` workflow builds the installer and publishes it, with `SHA256SUMS.txt`, on the GitHub Releases page.
+3. Commit, then tag and push: `git tag v3.2.1 && git push origin main --tags`.
+4. The `release` workflow builds the installer and publishes it, with `SHA256SUMS.txt`, on the GitHub Releases page. Older releases stay
+   where they are, so every version remains downloadable.
 
 ## Code signing (optional)
 

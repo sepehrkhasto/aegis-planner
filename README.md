@@ -47,7 +47,7 @@ It is built for Persian from the first pixel: right-to-left layout, a real Jalal
 - **Quick add** from anywhere in Windows (`Ctrl+Alt+Space`, optional) and the command palette (`Ctrl+K`).
 - **Reminders**, auto-lock, automatic encrypted backups you can browse, verify and restore.
 - **Import and export**: the encrypted `.aegis` vault, Markdown notes, iCalendar (`.ics`).
-- **Six themes**: Noir, Midnight, Sage Forest, Porcelain, Ivory, Navy Snow. Reduce motion is respected everywhere.
+- **Five themes**: Noir, Midnight, Porcelain, Ivory, Navy Snow. Reduce motion is respected everywhere.
 
 </details>
 
@@ -146,6 +146,17 @@ The warning means “unknown publisher”, not “malicious”. You do not have 
 To continue past SmartScreen: **More info → Run anyway**.
 
 </details>
+
+## Versions
+
+| | | |
+|---|---|---|
+| **Latest** | [**3.2.0**](https://github.com/sepehrkhasto/aegis-planner/releases/latest) | The redesign: five themes, rich notes, Argon2id |
+| **Previous** | [2.11.10](https://github.com/sepehrkhasto/aegis-planner/releases/tag/v2.11.10) | The classic look, PBKDF2 |
+| **All** | [Every release](https://github.com/sepehrkhasto/aegis-planner/releases) | Each with its installer, portable zip and SHA-256 sums |
+
+> [!IMPORTANT]
+> **Upgrading from 2.x is one way.** 3.2 opens your existing vault with the same password and then upgrades its key envelope to Argon2id; after that, 2.11.x cannot open it. Before upgrading, the app pins a backup that older versions can still open (Settings → Backups, «پیش از ارتقای رمزنگاری»). A later password change re-keys that backup too.
 
 ## Run from source
 

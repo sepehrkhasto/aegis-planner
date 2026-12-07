@@ -24,7 +24,7 @@ from .voice import VOICE
 from . import dialogs, flip, micro, moments
 from .motion_widgets import HoldButton, JellyRadio
 from .empty import EmptyOverlay
-from .premium import (accent_for, pmenu, TaskRowDelegate, EmptyList, FocusDial, GoalCard, EmptyArt, HabitCard, HabitHeatmap, KpiTile, RoundButton,
+from .premium import (pmenu, TaskRowDelegate, EmptyList, FocusDial, GoalCard, EmptyArt, HabitCard, HabitHeatmap, RoundButton,
                       DayStat)
 from .calendar_view import CalendarPage  # noqa: F401  (re-exported)
 from .paginator import Paginator
@@ -37,7 +37,7 @@ from .semantic import goal_color
 from .system import BAR_H, ChipCombo, ChipToggle, ChoiceTabs, ColHead, page_head, toolbar
 from .theme import AL_R, PALETTES
 from .theme import rr as _rad
-from .widgets import button, card, label, one_accent
+from .widgets import button, label, one_accent
 from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
 
 UR = Qt.ItemDataRole.UserRole

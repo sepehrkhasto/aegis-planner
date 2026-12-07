@@ -778,8 +778,6 @@ class PaperFrame(QWidget):
         self.update()
 
     def paintEvent(self, _e) -> None:  # noqa: N802
-        from .fx_widgets import _fpal
-        pal = _fpal(self)
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)

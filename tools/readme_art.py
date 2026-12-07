@@ -325,7 +325,6 @@ def security(fa: bool) -> str:
     out = [f'<defs><linearGradient id="flow" x1="0" x2="1"><stop offset="0" stop-color="{oklch(.72, .17, 305)}"/>'
            f'<stop offset="1" stop-color="{oklch(.78, .15, 85)}"/></linearGradient></defs>',
            f'<rect width="{W}" height="{H}" rx="26" fill="#08080b"/>', grid_lines(0, 0, W, H, 32, "#ffffff", .04)]
-    tf = font(fa, 18 if fa else 17, 700 if fa else 600)
     hf = font(fa, 15 if fa else 14, 500)
     sf = font(fa, 13, 400)
     out.append(text("رمزنگاری زیرو‑نالج، قدم به قدم" if fa else "Zero-knowledge, step by step",
@@ -383,9 +382,9 @@ def slim(title: str, subtitle: str, hue: float, glyph: str) -> str:
     """A short page header for SECURITY / CONTRIBUTING / CHANGELOG: the mark, a title, and a wave of lit cells."""
     W, H, R, CELL = 1280, 200, 24, 32
     rnd = random.Random(int(hue))
-    out = [f'<defs><linearGradient id="fade" x1="0" x2="1"><stop offset=".25" stop-color="#07070a" stop-opacity="1"/>'
-           f'<stop offset=".62" stop-color="#07070a" stop-opacity="0"/></linearGradient>'
-           f'<linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c1d23"/><stop offset="1" stop-color="#0b0b0e"/></linearGradient></defs>',
+    out = ['<defs><linearGradient id="fade" x1="0" x2="1"><stop offset=".25" stop-color="#07070a" stop-opacity="1"/>'
+           '<stop offset=".62" stop-color="#07070a" stop-opacity="0"/></linearGradient>'
+           '<linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c1d23"/><stop offset="1" stop-color="#0b0b0e"/></linearGradient></defs>',
            f'<rect width="{W}" height="{H}" rx="{R}" fill="#07070a"/>', grid_lines(0, 0, W, H, CELL, "#ffffff", .05)]
     cells = []
     for gy in range(H // CELL + 1):

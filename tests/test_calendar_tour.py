@@ -782,7 +782,7 @@ def test_goal_form_and_password_dialog_are_compact(win):
 
 
 def test_theme_picker_has_dark_and_light_groups_and_every_theme_applies(win):
-    assert len(themes_data.LIGHT) == 3 and len(themes_data.DARK) == 3                  # Phase 06: six themes, three of each
+    assert len(themes_data.LIGHT) == 3 and len(themes_data.DARK) == 2                  # 3.2: five themes, Sage Forest retired
     assert set(themes_data.LIGHT) | set(themes_data.DARK) == set(themes_data.THEMES)
     assert all(themes_data.THEMES[k]["mode"] == "light" for k in themes_data.LIGHT)
     setup_vault(win)
