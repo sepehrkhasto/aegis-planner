@@ -16,7 +16,7 @@ import datetime as dt
 
 from PyQt6.QtCore import QEvent, QRectF, QSize, QStringListModel, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor, QFontMetricsF, QKeySequence, QPainter, QPen, QShortcut
-from PyQt6.QtWidgets import (QHBoxLayout, QCompleter, QFrame, QLineEdit, QMenu, QScrollArea, QStackedWidget, QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (QApplication, QHBoxLayout, QCompleter, QFrame, QLineEdit, QMenu, QScrollArea, QStackedWidget, QVBoxLayout, QWidget)
 
 from ..core import jalali, logic
 from ..core.jalali import fa
@@ -25,9 +25,9 @@ from . import dialogs, flip, icons
 from .anim import MOTION
 from .empty import EmptyOverlay
 from .fx_widgets import Combo, GlowSearch, PinButton, _fpal
-from .motion_widgets import HoldButton
 from .note_blocks import BlockFrame
 from .notes_board import (DEFAULT_VARIANT, NotesBoard, PaperFrame, VariantPicker, checklist_stats, variant_colors, variant_of)
+from .notes_side import NotesSidebar, VRule
 from .notes_ui import FlatIconButton, FormatBar, Pill, Segmented
 from .pages import Page, _neg
 from .premium import NoteEditor, style_menu
@@ -56,8 +56,7 @@ class GrowEditor(NoteEditor):
 
     def _grow(self) -> None:
         doc = self.document()
-        lh = QFontMetricsF(self.font()).lineSpacing()
-        h = int(doc.size().height() * lh + 2 * doc.documentMargin() + 8)
+        h = int(doc.documentLayout().documentSize().height() + 8)           # rich layout: the size is already in pixels
         if self.height() != max(self.min_h, h) or self.minimumHeight() != max(self.min_h, h):
             self.setFixedHeight(max(self.min_h, h))
 
@@ -154,8 +153,62 @@ class _TextBlock(QWidget):
         return {"t": "text", "id": self.block_id, "text": self.editor.toPlainText()}
 
 
+class SelectionBar(QFrame):
+    """Phase 12: the formatting tools float above the selected text instead of sitting in a fixed bar. A small glass card with
+    the same six actions; it appears when text is selected in the note and goes when the selection does."""
+
+    def __init__(self, page: "NotesPage"):
+        super().__init__(page)
+        self.setObjectName("SelBar")
+        self.setWindowFlags(Qt.WindowType.SubWindow)
+        self.page = page
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(6, 4, 6, 4)
+        lay.setSpacing(2)
+        self.btns: dict[str, FlatIconButton] = {}
+        for key, icon, tip, fn in (("bold", "bold", "پررنگ", lambda: page._wrap("**", "**")),
+                                   ("italic", "italic", "مورب", lambda: page._wrap("*", "*")),
+                                   ("underline", "underline", "زیرخط", lambda: page._wrap("__", "__")),
+                                   ("mark", "highlight", "هایلایت", lambda: page._wrap("==", "==")),
+                                   ("heading", "heading", "عنوان", lambda: page._prefix("# ")),
+                                   ("list", "checklist", "چک‌لیست", lambda: page._prefix("- [ ] "))):
+            b = FlatIconButton(icon, tip, 28)
+            b.setFocusPolicy(Qt.FocusPolicy.NoFocus)                  # clicking must not steal the selection
+            b.clicked.connect(lambda _=False, f=fn: (f(), self.hide()))
+            lay.addWidget(b)
+            self.btns[key] = b
+        self.hide()
+
+    def paintEvent(self, _e) -> None:  # noqa: N802
+        pal = _fpal(self)
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+        f = QColor(pal["panel2"])
+        f.setAlphaF(0.96)
+        p.setBrush(f)
+        p.setPen(QPen(QColor(pal["line"]), 1))
+        p.drawRoundedRect(r, 12, 12)
+
+    def follow(self, ed: QWidget) -> None:
+        """Show above the selection in ``ed`` (or hide when there is none)."""
+        c = ed.textCursor()
+        if not c.hasSelection() or not ed.isEnabled() or not ed.hasFocus():
+            self.hide()
+            return
+        r = ed.cursorRect(c)
+        top = ed.viewport().mapTo(self.page, r.topLeft())
+        self.adjustSize()
+        x = max(8, min(self.page.width() - self.width() - 8, top.x() - self.width() // 2))
+        self.move(x, max(8, top.y() - self.height() - 8))
+        self.show()
+        self.raise_()
+
+
 class NotesPage(Page):
     title = "یادداشت‌ها"
+    LIST_W = 316
+    SIDE_MIN_PAGE = 940                                      # narrower than this the folder sidebar folds into a menu
 
     def __init__(self, ctx):
         super().__init__(ctx)
@@ -164,18 +217,41 @@ class NotesPage(Page):
         self._tail: list[QWidget] = []                       # the blocks after the first text, in order
         self._removed: list[tuple[int, QWidget]] = []
         self._pops: dict[int, QWidget] = {}
-        root = QVBoxLayout(self)
-        root.setContentsMargins(*PAGE)
+        self.scope: tuple[str, str] = ("all", "")            # what the list shows: all / pinned / folder / tag
+        self._side_sig: tuple = ()
+        page = QVBoxLayout(self)
+        page.setContentsMargins(PAGE[0], 14, PAGE[2], PAGE[3])         # Phase 12: no big page title - the text is the page
+        page.setSpacing(8)
+        self.count_lb = label("", "Muted")
+        self.count_lb.hide()                                              # the list head already counts
+        self.new_btn = button("+", "Primary", self._new)                  # the one filled control of the page
+        self.new_btn.setToolTip("یادداشت جدید  (Ctrl+N)")
+        self.new_btn.setFixedSize(34, 34)
+        self.new_btn.setStyleSheet("padding:0;font-size:20px;font-weight:500;")
+        root = QHBoxLayout()
+        root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
-        self.views = QStackedWidget()
-        root.addWidget(self.views)
-        self.views.addWidget(self._build_gallery())
+        page.addLayout(root, 1)
+        self.side = NotesSidebar()
+        root.addWidget(self.side)
+        self.side_rule = VRule()
+        root.addWidget(self.side_rule)
+        self.panes = QHBoxLayout()
+        self.panes.setContentsMargins(0, 0, 0, 0)
+        self.panes.setSpacing(0)
+        self.listpane = self._build_list()
+        self.panes.addWidget(self.listpane)
+        self.list_rule = VRule()
+        self.panes.addWidget(self.list_rule)
+        self.views = QStackedWidget()                        # 0: nothing open, 1: the editor
+        self.views.addWidget(self._build_placeholder())
         self.views.addWidget(self._build_editor())
+        self.panes.addWidget(self.views, 1)
+        root.addLayout(self.panes, 1)
         self._q_timer = QTimer(self, singleShot=True, interval=120)
         self._q_timer.timeout.connect(self._fill_list)
         self.q.textChanged.connect(lambda _=0: self._q_timer.start())
-        self.folder.currentIndexChanged.connect(lambda _=0: self._folder_changed())
-        self.group_chk.toggled.connect(lambda _=0: self._fill_list())
+        self.side.picked.connect(self._pick_scope)
         self.mode_sw.changed.connect(self._set_mode)
         self.board.selected.connect(self.select_id)
         self.board.color_changed.connect(self._set_color_for)
@@ -185,103 +261,176 @@ class NotesPage(Page):
         self.body.textChanged.connect(self._edited)
         self.pin.toggled.connect(self._edited)
         self.folder_in.editTextChanged.connect(self._edited)
+        self.tags_in.textEdited.connect(self._edited)
         self.variant.changed.connect(self._variant_changed)
         self._save_timer = QTimer(self, singleShot=True, interval=500)
         self._save_timer.timeout.connect(self._do_commit)
         QShortcut(QKeySequence("Ctrl+S"), self, activated=self.flush)
         esc = QShortcut(QKeySequence(Qt.Key.Key_Escape), self, activated=self._esc)
         esc.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        self.writing = False
+        QShortcut(QKeySequence("Ctrl+."), self, activated=lambda: self.set_writing(not self.writing))
+        self.selbar = SelectionBar(self)
+        self.body.selectionChanged.connect(lambda: self.selbar.follow(self.body))
+        self.body.installEventFilter(self)
         self._set_enabled(False)
+        self._set_mode("list", persist=False)
+
+    def set_writing(self, on: bool) -> None:
+        """Writing mode: the folders and the list fade out, only the text stays (Ctrl+.)."""
+        self.writing = bool(on) and self.views.currentIndex() == 1
+        self._layout_panes()
+
+    def _layout_panes(self) -> None:
+        wide = self.width() >= self.SIDE_MIN_PAGE and not self.writing
+        grid = self.mode_sw.cur == "grid"
+        self.side.setVisible(wide)
+        self.side_rule.setVisible(wide)
+        self.scope_btn.setVisible(not wide and not self.writing)
+        self.listpane.setVisible(not self.writing)
+        self.list_rule.setVisible(not self.writing and not grid)
+
+    def _discard_if_empty(self) -> None:
+        """A note left with no title, no text, no blocks, no folder and no tags is dropped instead of piling up as «بدون عنوان»."""
+        n = self.cur
+        if not n or self._loading or self._tail:
+            return
+        if self.title_in.text().strip() or self.body.toPlainText().strip() or self.folder_in.currentText().strip() \
+                or self.tags_in.text().strip():
+            return
+        try:
+            self.v["notes"].remove(n)
+        except ValueError:
+            return
+        self.cur = None
+        self.ctx.changed()
 
     # ------------------------------------------------------------------ build ---
-    def _build_gallery(self) -> QWidget:
+    def _build_list(self) -> QWidget:
         w = QWidget()
+        w.setFixedWidth(self.LIST_W)
         lay = QVBoxLayout(w)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(12)
-        self.count_lb = label("", "Muted")
-        self.q = GlowSearch()
+        lay.setSpacing(10)
+        head = QHBoxLayout()
+        head.setSpacing(8)
+        col = QVBoxLayout()
+        col.setSpacing(1)
+        self.scope_lb = label("همه‌ی یادداشت‌ها", "H2")
+        self.scope_count = label("", "Muted")
+        col.addWidget(self.scope_lb)
+        col.addWidget(self.scope_count)
+        head.addLayout(col, 1)
+        head.addWidget(self.new_btn)
+        self.scope_btn = FlatIconButton("folder", "پوشه‌ها و برچسب‌ها", 34)       # stands in for the sidebar on a narrow page
+        self.scope_btn.clicked.connect(self._scope_menu)
+        self.scope_btn.hide()
+        head.addWidget(self.scope_btn)
+        self.mode_sw = Segmented([("list", "rows", "نمای فهرست"), ("grid", "grid", "نمای گالری")])
+        head.addWidget(self.mode_sw)
+        lay.addLayout(head)
+        self.q = GlowSearch("جست‌وجو در عنوان، متن و برچسب‌ها…")
         self.q.setFixedHeight(BAR_H)
-        self.q.setMinimumWidth(200)
-        self.mode_sw = Segmented([("grid", "grid", "نمای کارت"), ("list", "rows", "نمای فهرست")])
-        lay.addLayout(page_head("یادداشت‌ها", self.count_lb, button("＋  یادداشت جدید", "Primary", self._new)))
-        self.folder = Combo()                                  # the source of truth for the folder filter; the chips mirror it
-        self.folder.hide()
-        self.chips_box = QHBoxLayout()
-        self.chips_box.setSpacing(8)
-        self.chips_box.setContentsMargins(0, 0, 0, 0)
-        chips_host = QWidget()
-        chips_host.setLayout(self.chips_box)
-        chips_host.setFixedHeight(36)
-        self.group_chk = ChipToggle("گروه‌بندی بر اساس پوشه")
-        self.group_chk.setChecked(True)
-        lay.addLayout(toolbar(self.q, self.mode_sw, self.group_chk, stretch_first=True))
-        lay.addWidget(chips_host)
+        self.q.setMinimumWidth(120)
+        lay.addWidget(self.q)
         self.board = NotesBoard()
         self.list = self.board                                  # .count() kept for API/tests
         self.empty = EmptyOverlay(self.board.viewport(), "notes")
         lay.addWidget(self.board, 1)
         return w
 
+    def _build_placeholder(self) -> QWidget:
+        w = QWidget()
+        w.setObjectName("NotePlaceholder")
+        w.setStyleSheet("#NotePlaceholder { background: transparent; }")
+        self.empty_editor = EmptyOverlay(w, "notes")
+        paper = PaperFrame(w)
+        paper.set_look(QColor(0, 0, 0, 0), 8, None, None)
+        return paper
+
     def _build_editor(self) -> QWidget:
-        host = QWidget()
-        outer = QHBoxLayout(host)
+        sheet = QWidget()
+        sheet.setObjectName("NoteSheet")
+        sheet.setStyleSheet("#NoteSheet, #NoteCol { background: transparent; }")       # the paper behind shows through
+        outer = QVBoxLayout(sheet)
         outer.setContentsMargins(0, 0, 0, 0)
-        outer.addStretch(1)
-        page = QWidget()
-        page.setMaximumWidth(980)
-        outer.addWidget(page, 100)
-        outer.addStretch(1)
-        lay = QVBoxLayout(page)
-        lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(10)
+        outer.setSpacing(0)
+        # --- top bar: where the note lives (breadcrumb) on one side, its actions on the other -------------------------
         bar = QHBoxLayout()
-        bar.setSpacing(4)
-        self.back_btn = Pill("همه‌ی یادداشت‌ها", icon_name="arrow_right")
-        self.back_btn.setCheckable(False)
-        self.back_btn.clicked.connect(self._back)
-        bar.addWidget(self.back_btn)
-        bar.addStretch(1)
-        self.saved_lb = label("", "Muted")
-        bar.addWidget(self.saved_lb)
-        bar.addSpacing(6)
-        self.pin = PinButton(30)
+        bar.setContentsMargins(26, 12, 14, 0)
+        bar.setSpacing(2)
+        self.crumb = label("", "Muted")
+        bar.addWidget(self.crumb, 1)
+        self.pin = PinButton(28)
         self.pin.setToolTip("سنجاق")
         bar.addWidget(self.pin)
         self.variant = VariantPicker()
-        self.btn_color = FlatIconButton("palette", "رنگ یادداشت", 34)
+        self.btn_color = FlatIconButton("palette", "رنگ یادداشت", 30)
         self.btn_color.clicked.connect(lambda: self._popup(self.btn_color, self.variant))
         bar.addWidget(self.btn_color)
         self.stats = label("", "Muted")
         self.stats.setWordWrap(True)
         self.stats.setMinimumWidth(240)
         self.stats.setContentsMargins(14, 10, 14, 10)
-        self.btn_info = FlatIconButton("info", "آمار و جزئیات", 34)
+        self.btn_info = FlatIconButton("info", "آمار و جزئیات", 30)
         self.btn_info.clicked.connect(lambda: self._popup(self.btn_info, self.stats))
         bar.addWidget(self.btn_info)
-        self.btn_export = FlatIconButton("export", "خروجی گرفتن از این یادداشت", 34)
+        self.btn_export = FlatIconButton("export", "خروجی گرفتن از این یادداشت", 30)
         self.btn_export.clicked.connect(self._export_menu)
         bar.addWidget(self.btn_export)
-        lay.addLayout(bar)
+        self.btn_more = FlatIconButton("dots", "بیشتر", 30)
+        self.btn_more.clicked.connect(self._more_menu)
+        bar.addWidget(self.btn_more)
+        self.btn_write = FlatIconButton("pen", "حالت نوشتن  (Ctrl+.)", 30)
+        self.btn_write.clicked.connect(lambda: self.set_writing(not self.writing))
+        bar.addWidget(self.btn_write)
+        self.back_btn = FlatIconButton("close", "بستن یادداشت  (Esc)", 30)
+        self.back_btn.clicked.connect(self._back)
+        bar.addWidget(self.back_btn)
+        outer.addLayout(bar)
+        # --- the writing column, centred and capped so lines stay readable on a wide window ------------------------
+        mid = QHBoxLayout()
+        mid.setContentsMargins(0, 0, 0, 0)
+        mid.addStretch(1)
+        colw = QWidget()
+        colw.setObjectName("NoteCol")
+        colw.setMaximumWidth(720)
+        mid.addWidget(colw, 100)
+        mid.addStretch(1)
+        outer.addLayout(mid, 1)
+        lay = QVBoxLayout(colw)
+        lay.setContentsMargins(34, 14, 34, 0)
+        lay.setSpacing(6)
+        self.stamp = label("", "Muted")                            # a small dated line above the title
+        self.stamp.setContentsMargins(4, 0, 4, 0)
+        lay.addWidget(self.stamp)
         self.title_in = QLineEdit()
         self.title_in.setPlaceholderText("عنوان")
         f = self.title_in.font()
-        f.setPointSizeF(f.pointSizeF() + 8)
+        f.setPointSizeF(f.pointSizeF() + 12)
         f.setBold(True)
+        f.setLetterSpacing(f.SpacingType.PercentageSpacing, 98)
         self.title_in.setFont(f)
         self.title_in.setFrame(False)
-        self.title_in.setStyleSheet("QLineEdit{background:transparent;border:none;padding:4px 2px;}")
+        self.title_in.setStyleSheet("QLineEdit{background:transparent;border:none;padding:2px 2px 6px 2px;}")
         lay.addWidget(self.title_in)
         meta = QHBoxLayout()
-        meta.setSpacing(10)
+        meta.setSpacing(6)
+        meta.setContentsMargins(0, 0, 0, 6)
+        quiet = "QLineEdit{background:transparent;border:none;border-bottom:1px solid transparent;padding:3px 4px;border-radius:0;}"\
+                "QLineEdit:focus{border-bottom:1px solid %s;}"
         self.folder_in = FolderEdit()
-        self.folder_in.setPlaceholderText("پوشه")
-        self.folder_in.setFixedWidth(190)
+        self.folder_in.setPlaceholderText("＋ پوشه")
+        self.folder_in.setFixedWidth(130)
         meta.addWidget(self.folder_in)
-        self.stamp = label("", "Muted")
-        meta.addWidget(self.stamp, 1)
+        self.tags_in = QLineEdit()
+        self.tags_in.setPlaceholderText("＋ برچسب  (#کار  #ایده)")
+        meta.addWidget(self.tags_in, 1)
+        self._quiet_qss = quiet
+        for w_ in (self.folder_in, self.tags_in):
+            w_.setStyleSheet(quiet % "palette(mid)")
         lay.addLayout(meta)
-        self.dock = FormatBar(size=34)
+        self.dock = FormatBar(size=28)
         for key, icon, tip, fn in (("bold", "bold", "پررنگ (**)", lambda: self._wrap("**", "**")),
                                    ("italic", "italic", "مورب (*)", lambda: self._wrap("*", "*")),
                                    ("underline", "underline", "زیرخط (__)", lambda: self._wrap("__", "__")),
@@ -299,11 +448,16 @@ class NotesPage(Page):
         self.dock.add_tool("save", "save", "ذخیره  Ctrl+S")
         self.dock.button("save").clicked.connect(self.flush)
         lay.addWidget(self.dock)
+        self.dock.hide()                                          # Phase 12: formatting floats above the selection, «/» inserts blocks
         self.body = GrowEditor(min_h=180)
+        bf = self.body.font()
+        bf.setPointSizeF(bf.pointSizeF() + 1.5)                    # 16-17 px reading size
+        self.body.setFont(bf)
         self.body.setPlaceholderText("متن یادداشت…  (برای چک‌لیست: - [ ])")
         self.column = QWidget()
+        self.column.setObjectName("PageColumn")
         self.col_lay = QVBoxLayout(self.column)
-        self.col_lay.setContentsMargins(26, 20, 26, 22)
+        self.col_lay.setContentsMargins(4, 14, 4, 22)
         self.col_lay.setSpacing(14)
         self.col_lay.addWidget(self.body)
         self.add_row = QHBoxLayout()
@@ -329,16 +483,17 @@ class NotesPage(Page):
         self.column.setStyleSheet("background:transparent;")
         self.scroll.setWidget(self.column)
         self.scroll.viewport().installEventFilter(self)
-        self.paper = PaperFrame(self.scroll)
-        lay.addWidget(self.paper, 1)
+        lay.addWidget(self.scroll, 1)
+        # --- footer: how long it is, whether it is saved, and the quiet hold-to-delete -----------------------------
         foot = QHBoxLayout()
-        foot.addStretch(1)
-        _d = HoldButton("نگه‌دار تا حذف شود", "به سطل رفت")
-        _d.held.connect(lambda: self._delete(False))
-        foot.addWidget(_d)
-        lay.addLayout(foot)
+        foot.setContentsMargins(34, 4, 20, 10)
+        foot.setSpacing(10)
+        self.saved_lb = label("", "Muted")
+        foot.addWidget(self.saved_lb, 1)
+        outer.addLayout(foot)
+        self.paper = PaperFrame(sheet)
         self.body.cursorPositionChanged.connect(lambda: self._follow_caret(self.body))
-        return host
+        return self.paper
 
     def _popup(self, anchor: QWidget, content: QWidget) -> None:
         """Show ``content`` in a small card under ``anchor``. The card is created once and kept, so the content widget is
@@ -350,8 +505,8 @@ class NotesPage(Page):
 
     # ------------------------------------------------------------------ state ---
     def _set_enabled(self, on: bool) -> None:
-        for w in (self.title_in, self.body, self.folder_in, self.pin, self.variant, self.btn_color, self.btn_info,
-                  self.btn_export, self.add_host):
+        for w in (self.title_in, self.body, self.folder_in, self.tags_in, self.pin, self.variant, self.btn_color, self.btn_info,
+                  self.btn_export, self.btn_more, self.add_host):
             w.setEnabled(on)
         for b in self._tail:
             b.setEnabled(on)
@@ -367,11 +522,16 @@ class NotesPage(Page):
             self.title_in.clear()
             self.body.clear()
             self.folder_in.setEditText("")
+            self.tags_in.clear()
             self.pin.setChecked(False)
             self._clear_tail()
+            self.crumb.setText("")
+            self.stamp.setText("")
+            self.saved_lb.setText("")
         finally:
             self._loading = False
         self._set_enabled(False)
+        self.board.set_current(None)
         self._show_gallery(animate=False)
 
     def _clear_tail(self) -> None:
@@ -399,13 +559,17 @@ class NotesPage(Page):
                 fill = QColor_(light).lighter(106)
             ln = QColor_(pal["line"])
             edge = QColor_((col.red() + ln.red() * 2) // 3, (col.green() + ln.green() * 2) // 3, (col.blue() + ln.blue() * 2) // 3)
-        self.body.setStyleSheet("QPlainTextEdit{background:transparent;border:none;padding:0 2px;}")
+        self.body.setStyleSheet("QTextEdit{background:transparent;border:none;padding:0 2px;}")
         self.body.set_paper(None, None, 0)
         for b in self._tail:
             if isinstance(b, _TextBlock):
-                b.editor.setStyleSheet("QPlainTextEdit{background:transparent;border:none;padding:0 2px;}")
+                b.editor.setStyleSheet("QTextEdit{background:transparent;border:none;padding:0 2px;}")
                 b.editor.set_paper(None, None, 0)
+        if name == DEFAULT_VARIANT:
+            fill = edge = None                                    # the default note sits straight on the room, no page behind it
         self.paper.set_look(QColor_(0, 0, 0, 40), _rad(8), fill, edge)
+        for w_ in (self.folder_in, self.tags_in):
+            w_.setStyleSheet(self._quiet_qss % alpha_hex(pal["accent"]))
         self.variant.set_value(name)
         self.variant.theme = self.ctx.theme
         self.variant.update()
@@ -416,6 +580,9 @@ class NotesPage(Page):
                 c.update()
 
     def _show_editor(self, animate: bool = True) -> None:
+        if self.mode_sw.cur == "grid":                           # picking a card leaves the gallery for the three panes
+            self.mode_sw.set_current("list")
+            self._set_mode("list")
         if self.views.currentIndex() == 1:
             return
         pm = self.views.grab() if animate and MOTION[0] and self.isVisible() else None
@@ -425,6 +592,7 @@ class NotesPage(Page):
         QTimer.singleShot(0, self._resize_body)
 
     def _show_gallery(self, animate: bool = True) -> None:
+        """No note is open: the right pane shows its invitation (the name is kept from the days of the full-page gallery)."""
         if self.views.currentIndex() == 0:
             return
         pm = self.views.grab() if animate and MOTION[0] and self.isVisible() else None
@@ -433,78 +601,128 @@ class NotesPage(Page):
             flip.crossfade(self.views, pm, 170)
 
     def _back(self) -> None:
+        """Close the open note (saving it first); the list stays where it was."""
         self._commit()
-        self._show_gallery()
+        self._discard_if_empty()
+        self.unbind()
+        self.writing = False
+        self._layout_panes()
         self._fill_list()
 
     def _esc(self) -> None:
-        if self.views.currentIndex() == 1:
+        if self.q.text():
+            self.q.setText("")
+        elif self.views.currentIndex() == 1:
             self._back()
 
-    # ------------------------------------------------------------------ gallery ---
-    def _set_mode(self, mode: str) -> None:
+    # ------------------------------------------------------------------ list ---
+    def _set_mode(self, mode: str, persist: bool = True) -> None:
+        """"list": folders | list | editor.  "grid": the list pane grows into a card gallery and the editor steps aside."""
+        grid = mode == "grid"
         self.board.set_mode(mode)
-        try:
-            self.ctx.set_pref("notes_view", mode)
-        except AttributeError:
-            pass
+        self.views.setVisible(not grid)
+        self.list_rule.setVisible(not grid)
+        self.panes.setStretchFactor(self.listpane, 1 if grid else 0)
+        if grid:
+            self.listpane.setMinimumWidth(self.LIST_W)
+            self.listpane.setMaximumWidth(16777215)
+        else:
+            self.listpane.setFixedWidth(self.LIST_W)
+        if persist:
+            try:
+                self.ctx.set_pref("notes_view", mode)
+            except AttributeError:
+                pass
 
-    def _folder_changed(self) -> None:
-        self._sync_chips()
+    def _pick_scope(self, kind: str, key: str) -> None:
+        self.scope = (kind, key)
+        self.side.mark(self.scope)
         self._fill_list()
 
-    def _rebuild_chips(self) -> None:
-        while self.chips_box.count():
-            it = self.chips_box.takeAt(0)
-            if it.widget():
-                it.widget().hide()
-                it.widget().deleteLater()
+    def _scope_menu(self) -> None:
+        pal = PALETTES[self.ctx.theme]
+        m = style_menu(QMenu(self))
+        m.aboutToHide.connect(m.deleteLater)
+        for (kind, key), it in self.side.items.items():
+            a = m.addAction(icons.icon(it.icon_name, pal["muted"], 16), f"{it.text()}   {fa(it.count or 0)}",
+                            lambda k=kind, v=key: self._pick_scope(k, v))
+            a.setCheckable(True)
+            a.setChecked((kind, key) == self.scope)
+        m.exec(self.scope_btn.mapToGlobal(self.scope_btn.rect().bottomLeft()))
+
+    def _sync_side(self) -> None:
         notes = self.v["notes"]
-        items = [("", "همه", len(notes))] + [(f, f, sum(1 for n in notes if n.get("folder") == f)) for f in logic.note_folders(self.v)]
-        self._chips = {}
-        for key, text, cnt in items[:14]:
-            pill = Pill(text, count=cnt)
-            pill.setChecked(key == (self.folder.currentData() or ""))
-            pill.clicked.connect(lambda _=False, k=key: self._pick_folder(k))
-            self.chips_box.addWidget(pill)
-            self._chips[key] = pill
-        self.chips_box.addStretch(1)
+        folders = [(f, sum(1 for n in notes if n.get("folder") == f)) for f in logic.note_folders(self.v)]
+        tags = logic.note_tags(self.v)
+        pinned = sum(1 for n in notes if n.get("pinned"))
+        sig = (len(notes), pinned, tuple(folders), tuple(tags))
+        if sig != self._side_sig:
+            self._side_sig = sig
+            self.side.cur = self.scope
+            self.side.set_data(len(notes), pinned, folders, tags)
+            self.scope = self.side.cur
 
-    def _sync_chips(self) -> None:
-        cur = self.folder.currentData() or ""
-        for key, pill in getattr(self, "_chips", {}).items():
-            pill.setChecked(key == cur)
+    def _scope_title(self) -> str:
+        kind, key = self.scope
+        return {"all": "همه‌ی یادداشت‌ها", "pinned": "سنجاق‌شده", "folder": key, "tag": "#" + key}.get(kind, "یادداشت‌ها")
 
-    def _pick_folder(self, key: str) -> None:
-        self.folder.setCurrentIndex(max(0, self.folder.findData(key)))
+    def _in_scope(self, n: dict) -> bool:
+        kind, key = self.scope
+        if kind == "pinned":
+            return bool(n.get("pinned"))
+        if kind == "folder":
+            return n.get("folder") == key
+        if kind == "tag":
+            return key in (n.get("tags") or ())
+        return True
 
     def _fill_list(self, keep: str | None = None) -> None:
         if not self.ctx.store.is_unlocked:
             return
+        self._sync_side()
         cur_id = keep or (self.cur["id"] if self.cur else None)
-        folder = self.folder.currentData() or ""
         q = logic.fold(self.q.text().strip())
-        notes = [n for n in self.v["notes"]
-                 if (not folder or n.get("folder") == folder)
-                 and (not q or q in logic.fold(n.get("title", "") + " " + logic.note_full_text(n)))]
+        scoped = [n for n in self.v["notes"] if self._in_scope(n)]
+        notes = [n for n in scoped
+                 if not q or q in logic.fold(n.get("title", "") + " " + logic.note_full_text(n) + " " + " ".join(n.get("tags") or []))]
         notes.sort(key=lambda n: (not n.get("pinned"), _neg(n.get("updatedAt") or n.get("createdAt") or "")))
-        self.board.set_notes(notes, cur_id, self.ctx.theme, self.group_chk.isChecked())
-        total = len(self.v["notes"])
-        pinned = sum(1 for n in self.v["notes"] if n.get("pinned"))
-        self.count_lb.setText(f"{fa(total)} یادداشت" + (f"  ·  {fa(pinned)} سنجاق‌شده" if pinned else "") if total else "هنوز چیزی ننوشته‌ای")
+        self.board.set_notes(notes, cur_id, self.ctx.theme, True)
+        self.scope_lb.setText(self._scope_title())
+        total = len(scoped)
+        self.scope_count.setText((f"{fa(len(notes))} از {fa(total)} یادداشت" if q else f"{fa(total)} یادداشت") if total else "—")
+        allv, pinned = self.v["notes"], sum(1 for n in self.v["notes"] if n.get("pinned"))
+        self.count_lb.setText((f"{fa(len(allv))} یادداشت" + (f"  ·  {fa(pinned)} سنجاق‌شده" if pinned else "")) if allv else "هنوز چیزی ننوشته‌ای")
         if notes:
             self.empty.show_for(False)
-        elif q or folder:
-            self.empty.show_for(True, "یادداشتی پیدا نشد", "جستجو یا پوشه را عوض کن.", "پاک کردن جستجو",
-                                lambda: (self.q.setText(""), self.folder.setCurrentIndex(0)))
+        elif q or self.scope != ("all", ""):
+            self.empty.show_for(True, "یادداشتی پیدا نشد", "جست‌وجو یا پوشه را عوض کن.", "نمایش همه",
+                                lambda: (self.q.setText(""), self._pick_scope("all", "")))
         else:
             self.empty.show_for(True, "هنوز یادداشتی نداری", "هر فکر، فهرست، طرح یا فلوچارتی را اینجا بنویس.",
                                 "＋ یادداشت جدید", self._new)
+        self._sync_placeholder()
+
+    def _sync_placeholder(self) -> None:
+        has = bool(self.v["notes"])
+        if has:
+            self.empty_editor.show_for(True, "یک یادداشت را باز کن", "از فهرست انتخاب کن، یا یکی تازه بنویس.", "＋ یادداشت جدید", self._new)
+        else:
+            self.empty_editor.show_for(False)
+
+    def resizeEvent(self, e) -> None:  # noqa: N802
+        super().resizeEvent(e)
+        self._layout_panes()
 
     # ------------------------------------------------------------------ note ---
     def _new(self) -> None:
         self._commit()
-        n = logic.new_note("", "", self.folder.currentData() or "")
+        self._discard_if_empty()
+        kind, key = self.scope
+        n = logic.new_note("", "", key if kind == "folder" else "")
+        if kind == "tag":
+            n["tags"] = [key]
+        if kind == "pinned":
+            n["pinned"] = True
         self.v["notes"].append(n)
         self.ctx.changed()
         self.select_id(n["id"])
@@ -516,6 +734,7 @@ class NotesPage(Page):
                 self._show_editor()
             return
         self._commit()
+        self._discard_if_empty()
         n = next((x for x in self.v["notes"] if x["id"] == nid), None)
         if not n:
             return
@@ -526,6 +745,7 @@ class NotesPage(Page):
         self.body.setPlainText(logic.note_text(n))
         self.pin.setChecked(bool(n.get("pinned")))
         self.folder_in.setEditText(n.get("folder", ""))
+        self.tags_in.setText(" ".join("#" + t for t in n.get("tags") or ()))
         self._load_tail(n)
         self._loading = False
         self._stamp()
@@ -533,6 +753,7 @@ class NotesPage(Page):
         self._update_stats()
         self.board.set_current(nid)
         self.saved_lb.setText("")
+        self._crumb()
         if show:
             self._show_editor()
         self._resize_body()
@@ -571,7 +792,7 @@ class NotesPage(Page):
             self.col_lay.insertWidget(1 + i, b)
             b.setEnabled(self.cur is not None)
             b.show()
-        self.add_host.setVisible(True)
+        self.add_host.setVisible(bool(self._tail))               # the format bar already offers the blocks; this row is for adding more
         self._resize_body()
 
     def add_block(self, kind: str) -> None:
@@ -632,9 +853,25 @@ class NotesPage(Page):
 
     # ------------------------------------------------------------------ layout ---
     def eventFilter(self, obj, ev) -> bool:  # noqa: N802
+        if obj is self.body and ev.type() == QEvent.Type.KeyPress and ev.text() == "/" and not ev.modifiers():
+            c = self.body.textCursor()
+            before = c.block().text()[:c.positionInBlock()]
+            if not before.strip():                                  # «/» at the start of a line opens the insert menu
+                QTimer.singleShot(0, self._slash_menu)
         if obj is self.scroll.viewport() and ev.type() == QEvent.Type.Resize:
             QTimer.singleShot(0, self._resize_body)
         return super().eventFilter(obj, ev)
+
+    def _slash_menu(self) -> None:
+        m = QMenu(self)
+        style_menu(m)
+        for text, fn in (("عنوان", lambda: self._prefix("# ")), ("چک‌لیست", lambda: self._prefix("- [ ] ")),
+                         ("بخش متن تازه", lambda: self.add_block("text")), ("طراحی دستی", lambda: self.add_block("ink")),
+                         ("فلوچارت", lambda: self.add_block("flow"))):
+            m.addAction(text, fn)
+        r = self.body.cursorRect()
+        m.exec(self.body.viewport().mapToGlobal(r.bottomLeft()))
+        self.body.setFocus()
 
     def _resize_body(self) -> None:
         """With nothing after it the first paragraph fills the page; with blocks it is just as tall as its text."""
@@ -714,6 +951,7 @@ class NotesPage(Page):
         self.saved_lb.setText("در حال ذخیره…")
         self._save_timer.start()
         self._update_stats()
+        self._crumb()
 
     def _variant_changed(self, name: str) -> None:
         if self._loading or not self.cur:
@@ -791,6 +1029,11 @@ class NotesPage(Page):
         n["title"] = self.title_in.text().strip()
         n["pinned"] = self.pin.isChecked()
         n["folder"] = self.folder_in.currentText().strip()
+        tags = logic.parse_tags(self.tags_in.text())
+        if tags:
+            n["tags"] = tags
+        else:
+            n.pop("tags", None)
         logic.set_note_body(n, self.body.toPlainText())
         blocks = self._collect_blocks()
         if blocks:
@@ -801,6 +1044,7 @@ class NotesPage(Page):
         self.ctx.schedule_save()
         self._fill_list(keep=n["id"])
         self._update_stats()
+        self._crumb()
         self.saved_lb.setText("ذخیره شد ✓")
 
     def flush(self) -> None:
@@ -845,20 +1089,12 @@ class NotesPage(Page):
         if not self.ctx.store.is_unlocked:
             return
         self._commit()
-        cur_f = self.folder.currentData()
-        self.folder.blockSignals(True)
-        self.folder.clear()
-        self.folder.addItem("همه‌ی پوشه‌ها", "")
-        folders = logic.note_folders(self.v)
-        for f in folders:
-            self.folder.addItem(f, f)
-        self.folder.setCurrentIndex(max(0, self.folder.findData(cur_f)))
-        self.folder.blockSignals(False)
-        self._rebuild_chips()
-        self.folder_in.addItems(folders)
-        mode = self.ctx.prefs.get("notes_view", "grid") if hasattr(self.ctx, "prefs") else "grid"
-        self.mode_sw.set_current(mode if mode in ("grid", "list") else "grid")
-        self.board.set_mode(self.mode_sw.cur)
+        self._side_sig = ()
+        self.folder_in.addItems(logic.note_folders(self.v))
+        mode = self.ctx.prefs.get("notes_view", "list") if hasattr(self.ctx, "prefs") else "list"
+        mode = mode if mode in ("list", "grid") else "list"
+        self.mode_sw.set_current(mode)
+        self._set_mode(mode, persist=False)
         if self.cur is not None:
             live = next((x for x in self.v["notes"] if x["id"] == self.cur["id"]), None)
             if live is not self.cur:                     # deleted, or the vault was swapped (restore / import): rebind
@@ -873,6 +1109,55 @@ class NotesPage(Page):
                     self.select_id(live["id"], show=self.views.currentIndex() == 1)
         self._fill_list()
         self._tint()
+
+    # ------------------------------------------------------------------ more ---
+    def _crumb(self) -> None:
+        """«folder › title» above the note, so the page always says where the note lives."""
+        if not self.cur:
+            self.crumb.setText("")
+            return
+        title = self.title_in.text().strip() or "بدون عنوان"
+        folder = self.folder_in.currentText().strip()
+        self.crumb.setText((f"{folder}  ›  " if folder else "") + title)
+
+    def _more_menu(self) -> None:
+        if not self.cur:
+            return
+        pal = PALETTES[self.ctx.theme]
+        m = style_menu(QMenu(self))
+        m.aboutToHide.connect(m.deleteLater)
+        m.addAction(icons.icon("notes", pal["muted"], 16), "رونوشت از این یادداشت", self._duplicate)
+        m.addAction(icons.icon("export", pal["muted"], 16), "کپی به‌صورت Markdown",
+                    lambda: QApplication.clipboard().setText(logic.notes_to_markdown([self._flushed()])))
+        m.addSeparator()
+        m.addAction(icons.icon("trash", pal["danger"], 16), "انتقال به سطل زباله", self._delete)
+        m.exec(self.btn_more.mapToGlobal(self.btn_more.rect().bottomLeft()))
+
+    def _flushed(self) -> dict:
+        self.flush()
+        return self.cur
+
+    def _duplicate(self) -> None:
+        if not self.cur:
+            return
+        self.flush()
+        import copy
+        src = self.cur
+        n = copy.deepcopy(src)
+        n["id"] = uid("n")
+        n["title"] = (src.get("title") or "بدون عنوان") + " (رونوشت)"
+        n["pinned"] = False
+        n["createdAt"] = n["updatedAt"] = logic.now_iso()
+        for b in n.get("blocks") or ():
+            if isinstance(b, dict):
+                b["id"] = uid("b")
+        self.v["notes"].append(n)
+        self.ctx.changed("رونوشت ساخته شد")
+        self.select_id(n["id"])
+
+
+def alpha_hex(c: str) -> str:
+    return c
 
 
 class QColor_:                                   # (tiny alias so the tint code above reads like the rest of the notes code)

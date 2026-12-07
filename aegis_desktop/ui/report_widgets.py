@@ -368,11 +368,8 @@ def paint_spark(p: QPainter, rect: QRectF, kind: str, values: list[float], color
             p.drawRoundedRect(QRectF(cx - bw / 2, top, bw, bot - top), min(2.0, bw / 2), min(2.0, bw / 2))
     else:
         pts = [xy(i, v) for i, v in enumerate(values)]
-        path = QPainterPath(pts[0])
-        for i in range(1, len(pts)):
-            a, b = pts[i - 1], pts[i]
-            dx = (b.x() - a.x()) / 2.4
-            path.cubicTo(QPointF(a.x() + dx, a.y()), QPointF(b.x() - dx, b.y()), b)
+        from .charts import monotone_path
+        path = monotone_path(pts)
         if kind == "area":
             fill = QPainterPath(path)
             fill.lineTo(pts[-1].x(), inner.bottom())

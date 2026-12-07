@@ -82,7 +82,7 @@ class Switch(QAbstractButton):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.setFixedSize(46, 26)
-        spring = QEasingCurve(QEasingCurve.Type.OutBack)
+        spring = QEasingCurve(QEasingCurve.Type.OutCubic)
         spring.setOvershoot(1.1)                          # a physical switch: the knob overshoots a hair and settles
         self._t = _Anim(self, 1.0 if on else 0.0, 260, spring)
         self.toggled.connect(lambda v: self._t.to(1.0 if v else 0.0))
@@ -183,6 +183,7 @@ class Section(QFrame):
         self.ic.setFixedSize(36, 36)
         self.ic.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.ic.setObjectName("SectionIcon")
+        self.ic.hide()                                     # Phase 06.3: no decorative icon tile - the title says what the card is
         head.addWidget(self.ic, 0, Qt.AlignmentFlag.AlignTop)
         tl = QVBoxLayout()
         tl.setSpacing(2)
@@ -195,6 +196,8 @@ class Section(QFrame):
         self._rows = 0
 
     def paint_icon(self, pal: dict) -> None:
+        if self.ic.isHidden():
+            return
         from PyQt6.QtGui import QPixmap
         dpr = self.devicePixelRatioF() or 1.0
         pm = QPixmap(int(36 * dpr), int(36 * dpr))
@@ -271,18 +274,18 @@ class BackupHero(QWidget):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
         rad = rr(14)
-        p.setPen(QPen(mix(QColor(pal["line"]), col, 0.35), 1))
-        p.setBrush(mix(QColor(pal["panel"]), col, 0.07))
+        # Phase 06.3: a neutral raised panel; the state colour lives only in the mark and a slim bar on the start edge
+        p.setPen(QPen(QColor(pal["line"]), 1))
+        p.setBrush(QColor(pal["panel"]))
         p.drawRoundedRect(r, rad, rad)
-        # shield medallion
-        c = QRectF(r.right() - 24 - 64, r.center().y() - 32, 64, 64)
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(alpha(col, 0.10))
-        p.drawEllipse(c.adjusted(-6, -6, 6, 6))
-        p.setBrush(alpha(col, 0.18))
+        p.setBrush(col)
+        p.drawRoundedRect(QRectF(r.right() - 4, r.top() + 18, 3, r.height() - 36), 1.5, 1.5)
+        c = QRectF(r.right() - 22 - 40, r.center().y() - 20, 40, 40)
+        p.setBrush(alpha(col, 0.14))
         p.drawEllipse(c)
         ic = {"ok": "shield", "warn": "backup", "off": "backup", "error": "info"}[self.state]
-        p.drawPixmap(int(c.center().x() - 15), int(c.center().y() - 15), icons.pixmap(ic, col.name(), 30))
+        p.drawPixmap(int(c.center().x() - 10), int(c.center().y() - 10), icons.pixmap(ic, col.name(), 20))
         tx = QRectF(r.left() + 20, r.top(), c.left() - r.left() - 44, r.height())
         f = QFont(self.font())
         f.setPointSizeF(f.pointSizeF() + 3.5)

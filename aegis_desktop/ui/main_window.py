@@ -45,6 +45,7 @@ from .lazypages import LazyPages
 from .voice import VOICE
 from .nav import CommandHint, NavButton, NavIndicator, SideFrame, SideToggle
 from .theme_dots import ThemeDots
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
 
 
 class ActivityFilter(QObject):
@@ -290,7 +291,7 @@ class Palette(MotionDialog):
             an = QVariantAnimation(self)
             an.setStartValue(end.y() + 12)
             an.setEndValue(end.y())
-            an.setDuration(200)
+            an.setDuration(MS_PANEL)
             an.setEasingCurve(QEasingCurve.Type.OutCubic)
             an.valueChanged.connect(lambda y: (self.panel.move(end.x(), int(y)), self.update()))
             an.start()
@@ -604,7 +605,7 @@ class MainWindow(QMainWindow):
         names = QVBoxLayout(names_w)
         names.setContentsMargins(0, 0, 0, 0)
         names.setSpacing(2)
-        b = ScrambleLabel("Aegis Planner")
+        b = ScrambleLabel("AEGIS")                          # Phase 05.5: the wordmark - Inter, open tracking
         self._brand_lb = b
         b.setObjectName("Brand")
         sub = QLabel("آفلاین · رمزنگاری‌شده")
@@ -621,9 +622,10 @@ class MainWindow(QMainWindow):
         self.cmd_hint.clicked.connect(self.open_palette)
         sl.addWidget(self.cmd_hint)
         sl.addSpacing(6)
-        self._grp_lb = grp = QLabel("فضای کار")
+        self._grp_lb = grp = QLabel("روزانه")
         grp.setObjectName("GroupLabel")
         sl.addWidget(grp)
+        self._grp_extra: list[QLabel] = []
         self.stack = QStackedWidget()
         self.pages = LazyPages(self, {                        # a page is built when it is first opened (see lazypages.py)
             "today": TodayPage, "tasks": TasksPage, "calendar": CalendarPage, "kanban": KanbanPage, "notes": NotesPage,
@@ -638,14 +640,22 @@ class MainWindow(QMainWindow):
             btn.shortcut = f"Ctrl+{i + 1}" if i < 9 else ""
             btn.setToolTip(btn.shortcut)
             btn.clicked.connect(lambda _=False, k=key: self.show_page(k))
-            if key != "settings":
+            if key in ("notes", "reports"):                     # Phase 09: three groups - daily, knowledge and growth, review
+                g2 = QLabel("دانش و رشد" if key == "notes" else "مرور")
+                g2.setObjectName("GroupLabel")
+                g2.setFixedHeight(20)
+                g2.setStyleSheet("padding: 0 20px;")
+                self._grp_extra.append(g2)
+                sl.addWidget(g2)
+            if key not in ("settings", "trash"):
                 sl.addWidget(btn)
             self.nav_btns[key] = btn
         sl.addStretch(1)
         from .brand import EngraveLine
         sl.addWidget(EngraveLine())
         sl.addSpacing(6)
-        sl.addWidget(self.nav_btns["settings"])        # settings sits in the footer group
+        sl.addWidget(self.nav_btns["trash"])           # the bin sits next to settings, in the footer group
+        sl.addWidget(self.nav_btns["settings"])
         sl.addSpacing(6)
         self._tools = tools = QBoxLayout(QBoxLayout.Direction.LeftToRight)
         tools.setContentsMargins(14, 0, 14, 0)
@@ -667,12 +677,14 @@ class MainWindow(QMainWindow):
         cl.setContentsMargins(0, 8, 0, 0)
         cl.setSpacing(0)
         cl.addWidget(self.stack, 1)
-        sh.addWidget(self.side)          # RTL: first item sits on the right, like the web app
+        from .nav import SideDock
+        self.side_dock = SideDock(self.side)                 # the sidebar floats off the window edge (Phase 06.1)
+        sh.addWidget(self.side_dock)     # RTL: first item sits on the right, like the web app
         sh.addWidget(content, 1)
         self._apply_side_compact(bool(self.prefs.get("side_compact", False)))
         self.root.addWidget(self.shell)
         from .ambient import AmbientLight
-        self.ambient = AmbientLight(self.stack)          # the room's light follows the clock (Settings can switch it off)
+        self.ambient = AmbientLight(self.shell)          # the room light follows the clock - over the whole room, under nothing (Phase 06.1)
         self.ambient.enable(bool(self.prefs.get("ambient", True)))
         from .sunphase import SunWatcher
         self.sun = SunWatcher(self._sun_changed, self)
@@ -689,7 +701,7 @@ class MainWindow(QMainWindow):
         cl2.setSpacing(6)
         self._sec_icon = QLabel()
         self._sec_icon.setFixedSize(15, 15)
-        sec_txt = QLabel("رمزنگاری AES‑256 · فقط روی همین دستگاه")
+        sec_txt = QLabel("رمزنگاری‌شده · فقط روی این دستگاه")
         sec_txt.setObjectName("StatusText")
         ver = QLabel(f"v{__version__}")
         ver.setObjectName("StatusText")
@@ -743,6 +755,7 @@ class MainWindow(QMainWindow):
         """Sunrise / sunset: switch to the day or night theme (each half remembers the theme chosen for it)."""
         from .sunphase import DAY_DEFAULT, NIGHT_DEFAULT
         key = self.prefs.get("auto_theme_day", DAY_DEFAULT) if is_day else self.prefs.get("auto_theme_night", NIGHT_DEFAULT)
+        key = theme.resolve(key)
         if key in theme.THEMES and self.prefs.get("palette") != key:
             self.set_pref("palette", key)
 
@@ -750,7 +763,14 @@ class MainWindow(QMainWindow):
     def show_overture(self) -> None:
         """The cinematic opening: shown on launch (pref «overture»), before the password form."""
         from . import sfx
-        self.overture.sound = bool(self.prefs.get("overture_sound", True))
+        first = not self.prefs.get("overture_seen", False)                           # full film once; later launches play it twice as fast, silent
+        self.overture.speed = 1.0 if first else 2.0
+        self.overture.sound = bool(self.prefs.get("overture_sound", True)) and first
+        if first and QGuiApplication.platformName() != "offscreen":
+            try:
+                self.set_pref("overture_seen", True)
+            except Exception:
+                pass
         if self.overture.sound:
             sfx.prepare_film()                                                       # synthesised off the UI thread; plays when ready
         self.root.setCurrentWidget(self.overture)
@@ -774,6 +794,12 @@ class MainWindow(QMainWindow):
             return {}
         if not isinstance(prefs, dict):
             return {}
+        if prefs.get("palette") in theme.RETIRED:                 # Phase 06: sixteen themes became six - move to the closest one
+            prefs["palette"] = theme.RETIRED[prefs["palette"]]
+            try:
+                _atomic_write(self.prefs_path, json.dumps(prefs, ensure_ascii=False, indent=1))
+            except OSError:
+                pass
         if prefs.get("palette") not in theme.THEMES:              # pre-brand-kit prefs: 29 palettes + a dark/light switch
             prefs["palette"] = "aegis-light" if prefs.get("theme") == "light" else theme.DEFAULT_THEME
         prefs.pop("theme", None)
@@ -795,6 +821,8 @@ class MainWindow(QMainWindow):
         return prefs
 
     def set_pref(self, key: str, val) -> None:
+        if key == "palette":
+            val = theme.resolve(val)                              # a retired theme key lands on its successor
         if self.prefs.get(key) == val:
             return
         self.prefs[key] = val
@@ -854,6 +882,8 @@ class MainWindow(QMainWindow):
         self.theme = theme.set_theme(self.prefs.get("palette", theme.DEFAULT_THEME))
         from . import charts
         charts.CHART[:] = theme.chart_colors(self.theme)
+        from . import semantic
+        semantic.set_ground(theme.PALETTES[self.theme])
         self._paint_nav_icons()
         if hasattr(self, "_tile"):
             self._tile.update()
@@ -958,6 +988,14 @@ class MainWindow(QMainWindow):
         """A page built lazily after unlock still gets what ``_on_unlocked`` gives the rest: quiet scrollbars, wheel glide,
         and accessible names on icon-only buttons."""
         self.stack.addWidget(page)
+        if _key not in ("notes", "focus", "today"):            # Phase 09: the brand grid sits behind every page (those three have their own)
+            from .grid_glow import GridBackdrop
+            GridBackdrop(page)
+            from PyQt6.QtWidgets import QScrollArea
+            for sc in page.findChildren(QScrollArea):           # let the grid show through the scroll areas of the page
+                sc.viewport().setAutoFillBackground(False)
+                sc.setStyleSheet(sc.styleSheet() + "QScrollArea{background:transparent;} "
+                                 "QScrollArea > QWidget > QWidget{background:transparent;}")
         from . import scrollfx
         from .a11y import ensure_names
         scrollfx.attach(page)
@@ -1032,9 +1070,13 @@ class MainWindow(QMainWindow):
 
     def _set_side_tight(self, on: bool) -> None:
         self._side_tight = on
+        if hasattr(self, "side_dock"):
+            self.side_dock.set_tight(on)                      # a short window: slimmer gaps around and inside the glass
+            self.side.layout().setContentsMargins(0, 0, 0, 1 if on else 8)
         for b in [*self.nav_btns.values(), self.cmd_hint]:
             b.set_tight(on)
-        self._grp_lb.setVisible(not on and not self.prefs.get("side_compact", False))
+        for _g in (self._grp_lb, *self._grp_extra):
+            _g.setVisible(not on and not self.prefs.get("side_compact", False))
         m = self._brand.contentsMargins()
         self._brand.setContentsMargins(m.left(), 8 if on else 14, m.right(), 4 if on else 10)
         self.side.layout().invalidate()
@@ -1048,10 +1090,10 @@ class MainWindow(QMainWindow):
         start, target = self.side.p, (1.0 if on else 0.0)
         if animate and anim.MOTION[0] and self.isVisible() and abs(start - target) > 0.001:
             if on:                                       # collapsing: the wide-only widgets go first
-                for w in (self._brand_names, self._grp_lb, self.theme_dots):
+                for w in (self._brand_names, self._grp_lb, *self._grp_extra, self.theme_dots):
                     w.setVisible(False)
             an = self._side_an = QVariantAnimation(self)
-            an.setDuration(260)
+            an.setDuration(MS_PANEL)
             an.setEasingCurve(QEasingCurve.Type.InOutCubic)
             an.setStartValue(start)
             an.setEndValue(target)
@@ -1067,7 +1109,7 @@ class MainWindow(QMainWindow):
             return
         self.side.p = target
         self.side.setFixedWidth(self.RAIL_W if on else self.SIDE_W)
-        for w in (self._brand_names, self._grp_lb, self.theme_dots):
+        for w in (self._brand_names, self._grp_lb, *self._grp_extra, self.theme_dots):
             w.setVisible(not on)
         for b in [*self.nav_btns.values(), self.cmd_hint]:
             b.set_compact(on)
@@ -1494,6 +1536,8 @@ class MainWindow(QMainWindow):
         def saved(dlg) -> None:
             g = dlg.result_goal()
             if goal is None:
+                from .semantic import next_slot
+                g.setdefault("color", next_slot(self.store.vault["goals"], skip=(1,)))
                 self.store.vault["goals"].append(g)
             self.changed()
         self.open_page_editor(d, saved)
@@ -1506,6 +1550,8 @@ class MainWindow(QMainWindow):
         def saved(dlg) -> None:
             h = dlg.result_habit()
             if habit is None:
+                from .semantic import next_slot
+                h.setdefault("color", next_slot(self.store.vault["habits"]))
                 self.store.vault["habits"].append(h)
             self.changed()
         self.open_page_editor(d, saved)

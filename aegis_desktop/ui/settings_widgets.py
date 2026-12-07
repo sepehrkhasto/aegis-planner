@@ -58,16 +58,11 @@ class SettingsNav(QWidget):
         pal = PALETTES[_theme(self)]
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.setPen(QPen(QColor(pal["line"]), 1))
-        p.setBrush(QColor(pal["panel"]))
-        p.drawRoundedRect(QRectF(0.5, 0.5, self.width() - 1, self.height() - 1), _rad(12), _rad(12))
         for i, (_k, text, ic) in enumerate(self.items):
             r = QRectF(8, 8 + i * self.ROW, self.width() - 16, self.ROW - 4)
             on = i == self.cur
             if on or i == self.hover:
-                c = QColor(pal["panel2"]) if on else QColor(pal["text"])
-                if not on:
-                    c.setAlphaF(0.04)
+                c = QColor(pal["panel2"]) if on else QColor(pal["hover"])
                 p.setPen(Qt.PenStyle.NoPen)
                 p.setBrush(c)
                 p.drawRoundedRect(r, _rad(8), _rad(8))

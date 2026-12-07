@@ -5,17 +5,118 @@ from __future__ import annotations
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from PyQt6.QtCore import QEventLoop, Qt, QTimer, pyqtSignal
-from PyQt6.QtWidgets import (QApplication, QFileDialog, QHBoxLayout, QLabel, QStackedWidget, QVBoxLayout, QWidget)
+from PyQt6.QtCore import QEventLoop, QPointF, QRectF, Qt, QTimer, QVariantAnimation, pyqtSignal
+from PyQt6.QtGui import QBrush, QColor, QFont, QFontMetricsF, QLinearGradient, QPainter
+from PyQt6.QtWidgets import (QApplication, QFileDialog, QHBoxLayout, QLabel, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget)
 
 from ..core import crypto, logic
 from ..core.log import friendly
 from ..core.crypto import WrongPassword
 from ..core.store import VaultError, VaultStore
 from . import dialogs
-from .landing import BorderGlow, ParticleText
+from .brand import _fpal
+from .tokens import MS_LARGE
+from .landing import BorderGlow
 from .voice import VOICE
 from .widgets import PasswordEdit, button, label
+
+
+class AuthLockup(QWidget):
+    """The sign-in room's brand: the app tile, «AEGIS» in spaced Inter, one hairline in the nine hues and the Persian
+    descriptor. It rises letter by letter when the room opens (``replay``) and the hairline brightens on success (``flash``);
+    with Reduce motion it is simply there."""
+
+    H = 214
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setFixedHeight(self.H)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.k = 1.0                       # entrance 0..1
+        self.boost = 0.0                   # success flash 0..1
+        self._in = QVariantAnimation(self, duration=MS_LARGE * 2)
+        self._in.setStartValue(0.0)
+        self._in.setEndValue(1.0)
+        self._in.valueChanged.connect(self._set_k)
+        self._fl = QVariantAnimation(self, duration=MS_LARGE * 3)
+        self._fl.setStartValue(1.0)
+        self._fl.setEndValue(0.0)
+        self._fl.valueChanged.connect(self._set_boost)
+
+    def _set_k(self, v) -> None:
+        self.k = float(v)
+        self.update()
+
+    def _set_boost(self, v) -> None:
+        self.boost = float(v)
+        self.update()
+
+    def replay(self) -> None:
+        from . import anim
+        if not anim.MOTION[0] or not self.isVisible():
+            self.k = 1.0
+            self.update()
+            return
+        self.k = 0.0
+        self._in.start()
+
+    def flash(self) -> None:
+        from . import anim
+        if anim.MOTION[0]:
+            self._fl.start()
+
+    def paintEvent(self, _e) -> None:  # noqa: N802
+        from . import brand
+        from .semantic import HUES, _oklch
+        pal = _fpal(self)
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+        w, cx = float(self.width()), self.width() / 2
+        S = 76.0
+        ek = ease_out_cubic(self.k)
+        p.save()
+        p.setOpacity(ek)
+        brand.paint_mark(p, QRectF(cx - S / 2, 18 + (1 - ek) * 8, S, S), pal)
+        p.restore()
+        font = brand.display_font(10, True)
+        font.setPixelSize(30)
+        fm = QFontMetricsF(font)
+        text, gap = "AEGIS", 10.0
+        adv = [fm.horizontalAdvance(c) for c in text]
+        x = cx - (sum(adv) + gap * (len(text) - 1)) / 2
+        y = 18 + S + 52
+        p.setFont(font)
+        for i, ch in enumerate(text):
+            k = ease_out_cubic(max(0.0, min(1.0, (self.k * 1.6 - 0.12 * i))))
+            if k > 0.002:
+                c = QColor(pal["text"])
+                c.setAlphaF(k)
+                p.setPen(c)
+                p.drawText(QPointF(x, y + (1 - k) * 12), ch)
+            x += adv[i] + gap
+        hw = 150.0 * ek
+        hy = y + 16
+        g = QLinearGradient(cx - hw / 2, hy, cx + hw / 2, hy)
+        for i, h in enumerate(HUES):
+            col = QColor(_oklch(0.76, 0.14, h))
+            col.setAlphaF(min(1.0, 0.55 + 0.45 * self.boost))
+            g.setColorAt(i / (len(HUES) - 1), col)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QBrush(g))
+        p.drawRoundedRect(QRectF(cx - hw / 2, hy, hw, 2.0 + 1.5 * self.boost), 1, 1)
+        f = QFont(self.font())
+        f.setPointSizeF(10.0)
+        p.setFont(f)
+        c = QColor(pal["muted"])
+        c.setAlphaF(ek)
+        p.setPen(c)
+        p.drawText(QRectF(0, hy + 14, w, 24), Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter, "برنامه‌ریز شخصی رمزنگاری‌شده")
+
+
+def ease_out_cubic(x: float) -> float:
+    return 1 - (1 - x) ** 3
 
 
 def glow_card():
@@ -92,20 +193,18 @@ class AuthScreen(QWidget):
         sc.setWidgetResizable(True)
         sc.setFrameShape(QFrame.Shape.NoFrame)
         top.addWidget(sc)
-        inner = QWidget()
+        from .grid_glow import GridSurface
+        inner = GridSurface(cell=26)                  # the sign-in room: the interactive grid under the wordmark and the card
+        inner.setObjectName("AuthRoom")
         sc.setWidget(inner)
+        sc.setObjectName("AuthScroll")
+        sc.setStyleSheet("#AuthScroll{background:transparent;border:none;}")
         outer = QVBoxLayout(inner)
         outer.setContentsMargins(0, 8, 0, 24)
         outer.addStretch(1)
-        from .cinema import GlowMark
-        self.mark = GlowMark(64)
-        outer.addWidget(self.mark, 0, Qt.AlignmentFlag.AlignHCenter)
+        self.mark = self.hero = AuthLockup()                      # Phase 08: the apex tile, «AEGIS» in Inter, the nine-hue hairline
+        outer.addWidget(self.mark)
         outer.setSpacing(0)
-        self.hero = ParticleText("AEGIS")
-        self.hero.setFixedHeight(190)
-        outer.addWidget(self.hero)
-        from .brand import Tagline
-        outer.addWidget(Tagline())
         outer.addSpacing(14)
         row = QHBoxLayout()
         row.addStretch(1)
@@ -120,6 +219,11 @@ class AuthScreen(QWidget):
         self.stack.addWidget(self._build_landing())
         self.stack.currentChanged.connect(self._fit_stack)
         self._fit_stack(0)
+        for w in (self.mark, self.stack):            # see-through, so the grid runs under them (the card keeps its own surface)
+            w.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, False)
+            w.setAutoFillBackground(False)
+        self.stack.setObjectName("AuthStack")
+        self.stack.setStyleSheet("#AuthStack{background:transparent;}")
         self.tick = QTimer(self, interval=500)
         self.tick.timeout.connect(self._throttle_tick)
 

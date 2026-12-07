@@ -2,6 +2,27 @@
 
 All notable changes. Versions follow `MAJOR.MINOR.PATCH`.
 
+## 3.1.0
+
+The polish release; vault format, encryption and persistence are unchanged.
+
+- Rich note editor: 1.9 line height, every paragraph takes its own direction and alignment (an English line inside a Persian note runs left-to-right and sits on the left, the «lpic one :» problem). Notes are still stored as plain text, so every older note opens unchanged.
+- Colourful pointer-lit grid (random colours) behind the pages, on the sign-in screen and in empty states.
+- New sign-in screen: glass card, modern lock tile. Opening is only the colour-ring background.
+- «What's new» page redesigned; Settings gets a «trust» section that shows what you type next to what is stored (encrypted).
+- Sidebar groups, notes writing mode, slash menu and selection bar; Reports unchanged (all charts kept).
+
+## 3.0.0
+
+The design release. The whole interface was rebuilt on one design system; vault format, encryption, backups and Jalali logic are unchanged.
+
+- New design language: floating glass sidebar, surface ladder, ambient light, one radius and spacing scale, one motion language (140/220/300 ms, one easing family), Reduce motion respected everywhere.
+- Six themes (Noir, Midnight, Sage Forest; Porcelain, Ivory, Navy Snow). Retired theme keys migrate automatically.
+- New brand: the apex mark, «AEGIS» in Inter, nine semantic OKLCH hues stored per item.
+- Today: hero, habit chips, day timeline. Goals: roadmap view. Kanban: drop lanes, WIP limit. Notes: three panes. Trash: ledger. Reports, calendar, settings, forms and dialogs on the same system.
+- Interactive grid surface (cells light up under the pointer) on sign-in, Today, focus room and empty states.
+- Opening: no film any more, only the colour-ring brand background for about 1.6 s; sign-in screen on the same brand; shorter vault doors that open on the same colour ring over the brand grid; tour and focus mode restyled.
+
 ## 2.11.10
 
 - Goals and habits open in a full page, like tasks (`Ctrl+Enter` saves; unsaved changes are confirmed).

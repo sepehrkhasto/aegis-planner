@@ -18,6 +18,7 @@ from .fx_widgets import _fpal
 from .parallax import Follower
 from .premium import BrandMark, mix
 from .theme import rr
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
 
 
 class GlowMark(QWidget):
@@ -94,14 +95,15 @@ class GlowMark(QWidget):
 
 
 class LockGlyph(QWidget):
-    """Padlock whose shackle closes with ``level`` (0 = wide open, 1 = shut)."""
+    """The sign-in lock (Phase 09): a small glass tile with a hairline shackle that closes with ``level`` (0 = open, 1 = shut),
+    a keyhole that lights in the brand colour as it closes, and a soft ring of colour once it is shut."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setFixedSize(34, 40)
+        self.setFixedSize(64, 64)
         self.level, self._goal = 0.0, 0.0
         self.an = QVariantAnimation(self)
-        self.an.setDuration(260)
+        self.an.setDuration(MS_PANEL)
         self.an.setEasingCurve(QEasingCurve.Type.OutCubic)
         self.an.valueChanged.connect(self._set)
 
@@ -124,40 +126,53 @@ class LockGlyph(QWidget):
         self.an.start()
 
     def paintEvent(self, _e) -> None:  # noqa: N802
+        from PyQt6.QtGui import QLinearGradient, QRadialGradient
         pal = _fpal(self)
         k = self.level
         w, h = self.width(), self.height()
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        body = QRectF(4, h * 0.46, w - 8, h * 0.50)
-        tone = mix(QColor(pal["muted"]), QColor(pal["accent"]), k)
-        # shackle: left leg fixed on the body; the right leg lifts and the arc swings up/left as it opens
-        lift = (1.0 - k) * 9.0
-        sw = w * 0.5 - 6
-        left_x, right_x = w / 2 - sw / 2, w / 2 + sw / 2
-        top = body.top()
-        arc_top = 2 + (1.0 - k) * -1.0
+        acc = QColor(pal["accent"])
+        tone = mix(QColor(pal["muted"]), acc, k)
+        if k > 0.02:                                                   # the halo that comes with a shut lock
+            g = QRadialGradient(QPointF(w / 2, h / 2), w * 0.62)
+            c0 = QColor(acc); c0.setAlphaF(0.30 * k)
+            g.setColorAt(0.0, c0)
+            g.setColorAt(1.0, QColor(0, 0, 0, 0))
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(g)
+            p.drawRect(QRectF(0, 0, w, h))
+        tile = QRectF(10, 12, w - 20, h - 20)                          # the glass tile
+        edge = mix(QColor(pal["line"]), acc, 0.15 + 0.5 * k)
+        fill = QLinearGradient(tile.topLeft(), tile.bottomLeft())
+        top = QColor(pal["panel2"]); top.setAlphaF(0.95)
+        bot = QColor(pal["panel"]); bot.setAlphaF(0.85)
+        fill.setColorAt(0.0, mix(top, QColor(pal["hi"]), 0.10))
+        fill.setColorAt(1.0, bot)
+        p.setPen(QPen(edge, 1.0))
+        p.setBrush(fill)
+        p.drawRoundedRect(tile, rr(12), rr(12))
+        hl = QColor(255, 255, 255, 46 if QColor(pal["bg"]).lightness() < 128 else 130)     # the 1 px light on the glass edge
+        p.setPen(QPen(hl, 1.0))
+        p.drawLine(QPointF(tile.left() + 10, tile.top() + 1), QPointF(tile.right() - 10, tile.top() + 1))
+        # the shackle: one hairline arc; its right leg lifts and the arc swings aside while it is open
+        lift = (1.0 - k) * 7.0
+        sw = tile.width() * 0.46
+        lx, rx = w / 2 - sw / 2, w / 2 + sw / 2
+        arc_top = 2.5 - (1.0 - k) * 1.0
         path = QPainterPath()
-        path.moveTo(left_x, top)
-        path.lineTo(left_x, arc_top + sw / 2 - lift * 0.2)
-        path.arcTo(QRectF(left_x, arc_top - lift * 0.2, sw, sw), 180, -180)
-        path.lineTo(right_x, top - lift)
-        pen = QPen(tone, 2.6)
+        path.moveTo(lx, tile.top() + 1)
+        path.lineTo(lx, arc_top + sw / 2)
+        path.arcTo(QRectF(lx, arc_top - lift * 0.15, sw, sw), 180, -180)
+        path.lineTo(rx, tile.top() + 1 - lift)
+        pen = QPen(tone, 2.0)
         pen.setCapStyle(Qt.PenCapStyle.RoundCap)
         pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
         p.setPen(pen)
         p.setBrush(Qt.BrushStyle.NoBrush)
         p.drawPath(path)
-        if k > 0.98:                                            # closed: a soft ring of light
-            g = QColor(pal["accent"])
-            g.setAlphaF(0.18)
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(g)
-            p.drawEllipse(body.center(), w * 0.62, w * 0.62)
-        p.setPen(QPen(mix(QColor(pal["line"]), tone, 0.6), 1.2))
-        p.setBrush(QColor(pal["panel2"]))
-        p.drawRoundedRect(body, rr(7), rr(7))
+        c = tile.center() + QPointF(0, 1)                              # the keyhole
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(tone)
-        p.drawEllipse(body.center() - QPointF(0, 1.5), 2.6, 2.6)
-        p.drawRoundedRect(QRectF(body.center().x() - 1.1, body.center().y(), 2.2, 5.5), 1, 1)
+        p.drawEllipse(c - QPointF(0, 2.5), 3.4, 3.4)
+        p.drawRoundedRect(QRectF(c.x() - 1.3, c.y() - 1.5, 2.6, 7.5), 1.2, 1.2)

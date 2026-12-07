@@ -51,7 +51,7 @@ def test_every_view_renders_at_many_sizes(win, view):
         assert not win.grab().isNull()
 
 
-@pytest.mark.parametrize("key", ["ivory", "aegis-light", "midnight", "ocean", "sage-linen"])
+@pytest.mark.parametrize("key", ["ivory", "aegis-light", "midnight", "sage-forest", "navy-snow"])
 def test_calendar_paints_in_every_theme(win, key):
     cp = _cal(win)
     win.set_pref("palette", key); QTest.qWait(20)

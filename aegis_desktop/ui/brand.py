@@ -8,10 +8,10 @@ page, the primary action, focus). The scarcity of colour is what reads as expens
 Contents
 * ``metal`` / ``metal_pen``  - the multi-stop "brushed metal" gradient (platinum / emerald / rose ... per theme) every edge and glyph uses.
 * ``paint_mark``             - the monogram (metal shield rim, obsidian field, metal arch-A); also renders the app icon.
-* ``Wordmark`` / ``Tagline`` - AEGIS in spaced Cormorant caps, and the ornamented «PLANNER · …» line.
+* ``Wordmark`` / ``Tagline`` - AEGIS in spaced Inter caps, and the ornamented «PLANNER · …» line.
 * ``paint_grain``            - a barely-there film grain (~2 %) that gives dark surfaces a material, not a flat fill.
 * ``EngraveLine``            - a two-tone (dark + light) divider that reads as cut into the surface.
-* ``display_font``           - the display face (Cormorant Garamond, SIL OFL); Latin only, so Persian text keeps Vazirmatn.
+* ``display_font``           - the display face (Inter, SIL OFL - Phase 05.5); Latin only, so Persian text keeps Vazirmatn.
 Every painter reads the live palette, so the kit follows the active theme (gold on Obsidian, indigo on Indigo, ...).
 """
 from __future__ import annotations
@@ -27,7 +27,7 @@ from PyQt6.QtWidgets import QFrame, QSizePolicy, QWidget
 from . import theme
 from .fx_widgets import _fpal
 
-DISPLAY_FAMILY = "Cormorant Garamond"
+DISPLAY_FAMILY = "Inter"                     # Phase 05.5: the brand face is Inter (bundled, OFL) - minimal, modern
 _FONT_LOADED = [False]
 
 
@@ -39,21 +39,21 @@ def _mix(a: QColor, b: QColor, t: float) -> QColor:
 
 # ------------------------------------------------------------------------------------------------ typography ---
 def load_display_font() -> str:
-    """Register the bundled Cormorant Garamond faces once; returns the family name (falls back to a serif)."""
+    """Register the bundled Inter faces once; returns the family name (falls back to the system sans)."""
     if _FONT_LOADED[0]:
         return DISPLAY_FAMILY
     fonts = theme.asset_path("fonts")
     ok = False
-    for ttf in sorted(fonts.glob("CormorantGaramond-*.ttf")) if fonts.is_dir() else []:
+    for ttf in sorted(fonts.glob("Inter-*.ttf")) if fonts.is_dir() else []:
         ok = QFontDatabase.addApplicationFont(str(ttf)) >= 0 or ok
     _FONT_LOADED[0] = True
-    return DISPLAY_FAMILY if ok else "Georgia"
+    return DISPLAY_FAMILY if ok else "Segoe UI"
 
 
 def display_font(pt: float, bold: bool = True, spacing: float = 0.0) -> QFont:
     f = QFont(load_display_font(), int(pt))
     f.setPointSizeF(pt)
-    f.setWeight(QFont.Weight.Bold if bold else QFont.Weight.DemiBold)
+    f.setWeight(QFont.Weight.Medium if bold else QFont.Weight.Normal)      # the wordmark is calm: medium weight, open tracking
     if spacing:
         f.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, spacing)
     return f
@@ -120,59 +120,46 @@ def _shield(s: float, ox: float = 0.0, oy: float = 0.0) -> QPainterPath:
     return sh
 
 
+def apex_path(c: QPointF, s: float) -> QPainterPath:
+    """The Aegis apex (Phase 05.5, owner's choice): two strokes meeting at a peak - an A without its bar, a shield's point
+    turned up. Returned as an open path to be stroked; the still point under the peak is drawn by the caller."""
+    path = QPainterPath()
+    path.moveTo(c.x() - s * 0.30, c.y() + s * 0.34)
+    path.lineTo(c.x(), c.y() - s * 0.34)
+    path.lineTo(c.x() + s * 0.30, c.y() + s * 0.34)
+    return path
+
+
+def paint_apex(p: QPainter, c: QPointF, s: float, ink: QColor) -> None:
+    """The bare mark (no tile) at size ``s`` around ``c``, in one colour."""
+    p.save()
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.setPen(QPen(ink, max(1.4, s * 0.09), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+    p.drawPath(apex_path(c, s))
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(ink)
+    p.drawEllipse(QPointF(c.x(), c.y() + s * 0.12), max(0.9, s * 0.065), max(0.9, s * 0.065))
+    p.restore()
+
+
 def paint_mark(p: QPainter, rect: QRectF, pal: dict) -> None:
-    """The Aegis monogram in ``rect``: obsidian tile with an engraved double rim, a gilt shield whose field is
-    obsidian again, and a gilt arch-A. Works at 16 px (icon) and 512 px (installer art) from the same geometry."""
-    if QColor(pal["bg"]).lightness() > 128:                  # the monogram is always obsidian & gold, even on a day theme
-        pal = theme.THEMES[theme.SIGNATURE]["pal"]
+    """The Aegis app mark in ``rect``: the apex on a quiet rounded tile (dark tile on dark themes, light on day themes),
+    one lit hairline - no metal, no gilt. Same geometry from 16 px (tray) to 512 px (installer)."""
     s = min(rect.width(), rect.height())
+    dark = QColor(pal["bg"]).lightness() < 128
     p.save()
     p.translate(rect.topLeft())
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    a, bg = QColor(pal["accent"]), QColor(pal["bg"])
-    rad = s * 0.27
     tile = QRectF(0.5, 0.5, s - 1, s - 1)
-    field = QLinearGradient(0, 0, 0, s)
-    field.setColorAt(0, _mix(bg, a, 0.16))
-    field.setColorAt(0.55, _mix(bg, a, 0.05))
-    field.setColorAt(1, _mix(bg, QColor("#000000"), 0.35))
-    p.setPen(Qt.PenStyle.NoPen)
-    p.setBrush(field)
+    rad = s * 0.26
+    g = QLinearGradient(0, 0, s, s)
+    g.setColorAt(0, QColor("#1b1c21") if dark else QColor("#ffffff"))
+    g.setColorAt(1, QColor("#0b0b0e") if dark else QColor("#e9ebef"))
+    p.setPen(QPen(QColor(255, 255, 255, 42) if dark else QColor(0, 0, 0, 26), max(1.0, s * 0.012)))
+    p.setBrush(g)
     p.drawRoundedRect(tile, rad, rad)
-    rim_w = max(1.0, s * 0.028)
-    p.setBrush(Qt.BrushStyle.NoBrush)
-    p.setPen(metal_pen(QPointF(0, 0), QPointF(s, s), pal, rim_w))
-    p.drawRoundedRect(tile.adjusted(rim_w / 2, rim_w / 2, -rim_w / 2, -rim_w / 2), rad - rim_w / 2, rad - rim_w / 2)
-    if s >= 40:                                              # the engraved inner hairline (too fine below ~40 px)
-        p.setPen(QPen(QColor(0, 0, 0, 120), 1))
-        p.drawRoundedRect(tile.adjusted(rim_w + 1.5, rim_w + 1.5, -rim_w - 1.5, -rim_w - 1.5), rad * .8, rad * .8)
-    outer = _shield(s)
-    p.setPen(Qt.PenStyle.NoPen)
-    p.setBrush(metal(QPointF(s * .2, s * .15), QPointF(s * .8, s * .88), pal))
-    p.drawPath(outer)
-    inset = QTransform().translate(s * .5, s * .52).scale(0.80, 0.80).translate(-s * .5, -s * .52).map(outer)
-    inner = QLinearGradient(0, s * .2, 0, s * .85)
-    inner.setColorAt(0, _mix(bg, a, 0.10))
-    inner.setColorAt(1, _mix(bg, QColor("#000000"), 0.45))
-    p.setBrush(inner)
-    p.drawPath(inset)
-    arch = QPolygonF([QPointF(s * .5, s * .335), QPointF(s * .655, s * .685), QPointF(s * .57, s * .685),
-                      QPointF(s * .5, s * .53), QPointF(s * .43, s * .685), QPointF(s * .345, s * .685)])
-    bar = QPolygonF([QPointF(s * .5, s * .585), QPointF(s * .535, s * .685), QPointF(s * .465, s * .685)])
-    p.setBrush(metal(QPointF(s * .35, s * .33), QPointF(s * .65, s * .69), pal))
-    p.drawPolygon(arch)
-    p.drawPolygon(bar)
-    if s >= 28:                                              # a soft specular edge on the shield's upper-left shoulder
-        hi = QPainterPath()
-        hi.moveTo(s * .5, s * .15)
-        hi.lineTo(s * .20, s * .27)
-        hi.lineTo(s * .20, s * .40)
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        p.setPen(QPen(QColor(255, 255, 255, 90), max(1.0, s * .026)))
-        p.save()
-        p.setClipPath(outer)                                  # only the half of the stroke that lies on the rim
-        p.drawPath(hi)
-        p.restore()
+    paint_apex(p, QPointF(s / 2, s / 2), s * 0.56, QColor("#e6e8ee") if dark else QColor("#1f2025"))
     p.restore()
 
 
@@ -210,7 +197,7 @@ class Wordmark(QWidget):
         fm = QFontMetrics(self._font)
         path.addText(4, 2 + fm.ascent(), self._font, self._text)
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(metal(QPointF(0, 0), QPointF(0, self.height()), pal))
+        p.setBrush(QColor(pal["text"]))                    # Phase 05.5: one colour, no gilt
         p.drawPath(path)
 
 
@@ -279,9 +266,28 @@ class EngraveLine(QFrame):
             p.fillRect(QRectF(m, y - 0.5, w - 2 * m, 1), QBrush(g))
 
 
-def paint_depth(p: QPainter, rect: QRectF, rad: float, pal: dict, crest: bool = False) -> None:
-    """A dark card as an object, not a fill: grain, a soft floor shadow, the "cut edge" just inside the border (light
-    above, dark below) and a lit top edge that fades toward the corners. ``rad`` is the card's corner radius."""
+def paint_lit_edge(p: QPainter, rect: QRectF, rad: float, pal: dict) -> None:
+    """The everyday card's only elevation on a dark theme: one faint lit hairline along the top edge, fading toward
+    the corners. Grain, floor shadow and the gilt cut edge are kept for ritual objects (``paint_depth(ritual=True)``)."""
+    if QColor(pal["bg"]).lightness() > 128 or rect.width() < 2 * rad + 8:
+        return
+    r = rad + 2
+    g = QLinearGradient(rect.left() + r, 0, rect.right() - r, 0)
+    for pos, a in ((0.0, 0), (0.25, 16), (0.5, 26), (0.75, 16), (1.0, 0)):
+        g.setColorAt(pos, QColor(255, 255, 255, a))
+    p.fillRect(QRectF(rect.left() + r, rect.top() + 1, rect.width() - 2 * r, 1), QBrush(g))
+
+
+def paint_depth(p: QPainter, rect: QRectF, rad: float, pal: dict, crest: bool = False, ritual: bool = False) -> None:
+    """Card elevation. Everyday cards (the default) get only a lit hairline (``paint_lit_edge``): depth comes from the
+    surface ladder, not from texture. ``ritual=True`` - and every hero card with a ``crest`` - is built as an object:
+    grain, a soft floor shadow, the "cut edge" just inside the border and a lit top edge. ``rad`` is the corner radius."""
+    if not (ritual or crest):
+        p.save()
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        paint_lit_edge(p, rect, rad, pal)
+        p.restore()
+        return
     p.save()
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
     body = rect.adjusted(1, 1, -1, -1)
@@ -494,57 +500,32 @@ class GlintPass:
 
 
 def paint_seal(p: QPainter, c: QPointF, radius: float, pal: dict, caption: str = "مهر شد") -> None:
-    """The day seal: a gilt double ring carrying «AEGIS · PLANNER · SEALED ·» on its rim, the shield with a check in the
-    middle and a caption below it. Painted around ``c``; the caller rotates / scales / fades it."""
+    """The day seal (Phase 05.5, option I): a thin double ring in the accent, one check, a caption below - nothing gilt.
+    Painted around ``c``; the caller rotates / scales / fades it."""
     R = radius
+    acc = QColor(pal["accent"])
     p.save()
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
     p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
-    bg = QColor(pal["bg"])
-    a = QColor(pal["accent"])
-    disc = QRadialGradient(c, R)
-    disc.setColorAt(0, _mix(bg, a, 0.13))
-    disc.setColorAt(1, _mix(bg, QColor("#000000"), 0.3))
+    disc = QColor(pal["panel"])
+    disc.setAlphaF(0.92)
     p.setPen(Qt.PenStyle.NoPen)
     p.setBrush(disc)
     p.drawEllipse(c, R, R)
     p.setBrush(Qt.BrushStyle.NoBrush)
-    p.setPen(metal_pen(QPointF(c.x() - R, c.y() - R), QPointF(c.x() + R, c.y() + R), pal, max(2.0, R * 0.05)))
+    p.setPen(QPen(acc, max(1.6, R * 0.034)))
     p.drawEllipse(c, R - 1.5, R - 1.5)
-    p.setPen(QPen(QColor(a.red(), a.green(), a.blue(), 150), 1))
-    p.drawEllipse(c, R * 0.70, R * 0.70)
-    text = "AEGIS  ·  PLANNER  ·  SEALED  ·  "
-    f = display_font(max(7.0, R * 0.155), True, 0.0)
-    p.setFont(f)
-    p.setPen(QColor(pal["acc_text"]))
-    step = 360.0 / len(text)
-    ring_r = R * 0.85
-    for i, ch in enumerate(text):
-        p.save()
-        p.translate(c)
-        p.rotate(-90 + i * step)
-        p.translate(0, -ring_r)
-        p.drawText(QRectF(-9, -9, 18, 18), Qt.AlignmentFlag.AlignCenter, ch)
-        p.restore()
-    s = R * 0.92
-    p.save()
-    p.translate(c.x() - s / 2, c.y() - s / 2 - R * 0.10)
-    sh = _shield(s)
-    p.setPen(metal_pen(QPointF(0, 0), QPointF(s, s), pal, max(1.6, R * 0.035)))
-    p.setBrush(QColor(a.red(), a.green(), a.blue(), 26))
-    p.drawPath(sh)
-    p.setPen(QPen(QBrush(metal(QPointF(0, s * .3), QPointF(0, s * .8), pal)), max(2.0, R * 0.075), Qt.PenStyle.SolidLine,
-                  Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+    p.setPen(QPen(acc, max(1.0, R * 0.016)))
+    p.drawEllipse(c, R * 0.86, R * 0.86)
+    p.setPen(QPen(acc, max(2.2, R * 0.055), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
     tick = QPainterPath()
-    tick.moveTo(s * .36, s * .52)
-    tick.lineTo(s * .47, s * .63)
-    tick.lineTo(s * .66, s * .40)
-    p.setBrush(Qt.BrushStyle.NoBrush)
+    tick.moveTo(c.x() - R * 0.30, c.y() - R * 0.04)
+    tick.lineTo(c.x() - R * 0.08, c.y() + R * 0.18)
+    tick.lineTo(c.x() + R * 0.32, c.y() - R * 0.24)
     p.drawPath(tick)
-    p.restore()
     cf = QFont(p.font())
     cf.setFamily("Vazirmatn")
-    cf.setPointSizeF(max(8.0, R * 0.17))
+    cf.setPointSizeF(max(8.0, R * 0.15))
     cf.setBold(True)
     p.setFont(cf)
     p.setPen(QColor(pal["acc_text"]))
@@ -637,8 +618,8 @@ def _glyph(icon: str, s: float) -> QPainterPath | None:
 
 
 def paint_empty_art(p: QPainter, cx: float, cy: float, pal: dict, icon: str, size: float = 120.0, tilt: tuple = (0.0, 0.0)) -> bool:
-    """Brand illustration for an empty page: an engraved line-art shield (double contour, hairline glints), with the
-    page's own glyph inside and a few faint satellites. Returns False when ``icon`` has no glyph (caller falls back)."""
+    """Illustration for an empty page: a quiet rounded tile (the app mark's shape) with the page's own glyph inside, two
+    faint orbits and a few satellites behind it. Returns False when ``icon`` has no glyph (caller falls back)."""
     glyph = _glyph(icon, size * 0.34)
     if glyph is None:
         return False
@@ -665,22 +646,25 @@ def paint_empty_art(p: QPainter, cx: float, cy: float, pal: dict, icon: str, siz
     p.restore()
     p.save()
     p.translate(tx * 4.0, ty * 3.0)                                      # the shield: nearer
-    outer = _shield(s * 1.25, cx - s * 1.25 / 2, oy - s * 0.125)
+    # Phase 05.5: the old gilt shield is gone - a quiet rounded tile (the app mark's shape) with one hairline and a lit top edge
+    tile = QRectF(cx - s * .4, cy - s * .42, s * .8, s * .8)
+    path = QPainterPath()
+    path.addRoundedRect(tile, s * .21, s * .21)
     fill = QLinearGradient(0, oy, 0, oy + s)
-    fill.setColorAt(0, _mix(QColor(pal["panel2"]), a, 0.10))
-    fill.setColorAt(1, _mix(QColor(pal["panel2"]), QColor("#000000"), 0.18 if QColor(pal["bg"]).lightness() < 128 else 0.0))
-    p.setBrush(fill)
+    fill.setColorAt(0, _mix(QColor(pal["panel2"]), QColor(pal["text"]), 0.04))
+    fill.setColorAt(1, QColor(pal["panel"]))
     p.setPen(Qt.PenStyle.NoPen)
-    p.drawPath(outer)
+    p.setBrush(fill)
+    p.drawPath(path)
+    edge = QLinearGradient(0, oy, 0, oy + s)
+    hi = QColor(255, 255, 255, 46) if QColor(pal["bg"]).lightness() < 128 else QColor(255, 255, 255, 230)
+    edge.setColorAt(0, hi)
+    edge.setColorAt(0.4, line)
+    edge.setColorAt(1, line)
     p.setBrush(Qt.BrushStyle.NoBrush)
-    p.setPen(metal_pen(QPointF(cx - s * .4, oy), QPointF(cx + s * .4, oy + s), pal, 1.6))
-    p.drawPath(outer)
-    inset = QTransform().translate(cx, oy + s * .48).scale(0.88, 0.88).translate(-cx, -(oy + s * .48)).map(outer)
-    ic = QColor(line)
-    ic.setAlphaF(0.85)
-    p.setPen(QPen(ic, 1.0))
-    p.drawPath(inset)
-    p.translate(cx + tx * 3.5, oy + s * .52 + ty * 2.5)                  # the glyph: nearest
+    p.setPen(QPen(edge, 1.2))
+    p.drawPath(path)
+    p.translate(cx + tx * 3.5, cy - s * .02 + ty * 2.5)                  # the glyph: nearest
     gc = QColor(a2)
     p.setPen(QPen(_mix(QColor(pal["text"]), gc, 0.35), max(1.6, s * 0.018), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
                   Qt.PenJoinStyle.RoundJoin))

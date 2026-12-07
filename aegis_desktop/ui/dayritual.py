@@ -16,6 +16,7 @@ from .ambient import greeting
 from .anim import MOTION
 from .fx_widgets import _fpal
 from .theme import AL_R
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
 
 PREF_ON, PREF_DATE = "day_ritual", "day_ritual_date"
 
@@ -84,7 +85,7 @@ class DayStart(QWidget):
             self.an.stop()
             self.an.setStartValue(0.0)
             self.an.setEndValue(1.0)
-            self.an.setDuration(380)
+            self.an.setDuration(MS_LARGE)
             self.an.start()
         else:
             self.k = 1.0
@@ -98,7 +99,7 @@ class DayStart(QWidget):
             self.an.stop()
             self.an.setStartValue(self.k)
             self.an.setEndValue(0.0)
-            self.an.setDuration(200)
+            self.an.setDuration(MS_PANEL)
             self.an.start()
         else:
             self._done()
@@ -167,7 +168,6 @@ class DayStart(QWidget):
         p.setBrush(g)
         p.setPen(brand.metal_pen(c.topLeft(), c.bottomRight(), pal, 1.6))
         p.drawRoundedRect(c, 22, 22)
-        brand.paint_crest(p, c, pal, inset=12.0, arm=9.0, alpha=140)
         cx = c.center().x()
         brand.paint_mark(p, QRectF(cx - 27, c.top() + 26, 54, 54), pal)
         gf = QFont("Vazirmatn")

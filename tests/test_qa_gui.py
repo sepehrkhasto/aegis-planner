@@ -302,6 +302,52 @@ def test_no_widget_leak_when_switching_pages(mw):
     assert after - before <= 8, (before, after)
 
 
+def _current_mb() -> float | None:
+    try:
+        with open("/proc/self/statm") as fh:
+            import os
+            return int(fh.read().split()[1]) * os.sysconf("SC_PAGE_SIZE") / 1048576
+    except OSError:
+        return None                                                        # Windows / macOS: tools/memcheck.py covers those
+
+
+def test_memory_stays_flat_when_switching_pages(mw):
+    """Phase M: a long session of page switches must not keep growing. (The "1.8 GB" once seen in tools/bench.py was the
+    PEAK reading plus un-delivered deleteLater() calls of a harness without an event loop; this pins the real behaviour:
+    current memory flat after warm-up, with the deferred deletes delivered like the real event loop does.)"""
+    base_mb = _current_mb()
+    if base_mb is None:
+        pytest.skip("needs /proc; use tools/memcheck.py on this platform")
+    mw.store.vault = _big_vault(300); mw.refresh_all()
+    keys = list(mw.pages)
+    for k in keys * 3:
+        mw.show_page(k); _settle(30)
+    _settle(800); gc.collect()
+    before = _current_mb()
+    for i in range(150):
+        mw.show_page(keys[i % len(keys)]); _settle(15)
+    _settle(1200); gc.collect()
+    grew = _current_mb() - before
+    assert grew < 60, f"memory grew {grew:.0f} MB over 150 page switches"
+
+
+def test_page_switch_picture_is_released_when_the_fade_ends(qapp):
+    from PyQt6.QtGui import QPixmap
+    from aegis_desktop.ui import flip
+    host = QWidget(); host.resize(300, 200); host.show()
+    pm = QPixmap(300, 200); pm.fill(Qt.GlobalColor.black)
+    flip.crossfade(host, pm, ms=20)
+    x = host._xfade
+    assert x.pm is not None
+    QTest.qWait(150)
+    assert x.pm is None                                                    # freed at once, not when deleteLater finally runs
+    flip.melt(host, QPixmap(pm), ms=20)
+    m = host._melt
+    QTest.qWait(150)
+    assert m.pm is None
+    host.close()
+
+
 # warnings that point at a real bug in our code (painting on a dead device, broken layouts, bad connections...);
 # platform chatter (window geometry negotiation on Windows, offscreen plugin notes) is not a failure
 QT_BUGS = ("QPainter::", "QLayout", "QObject::connect", "QObject::setParent", "recursive repaint", "QWidget::repaint",

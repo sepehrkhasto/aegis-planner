@@ -12,7 +12,10 @@ import datetime as dt
 import gc
 import os
 import random
-import resource
+try:                                   # Unix only; memcheck.py imports this module on Windows too
+    import resource
+except ImportError:
+    resource = None
 import sys
 import tempfile
 import time
@@ -21,7 +24,7 @@ from pathlib import Path
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication
 
@@ -63,11 +66,25 @@ def ms(fn, *a, n: int = 1):
 
 
 def rss_mb() -> float:
-    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+    """PEAK resident memory (high-water mark). A short spike raises it for good; use ``cur_mb`` to judge growth."""
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024 if resource else 0.0
+
+
+def cur_mb() -> float:
+    """CURRENT resident memory (Linux /proc; elsewhere falls back to the peak)."""
+    try:
+        with open("/proc/self/statm") as fh:
+            return int(fh.read().split()[1]) * os.sysconf("SC_PAGE_SIZE") / 1048576
+    except (OSError, AttributeError):
+        return rss_mb()
 
 
 def settle(wait: int = 0) -> None:
+    """Run pending events. ``processEvents()`` alone never delivers ``deleteLater()`` (no event loop is running), so every
+    page-switch picture used to pile up until the script ended and looked like a leak of ~3 MB per switch; deliver
+    those deletes exactly as the real event loop would."""
     QApplication.processEvents()
+    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     if wait:
         QTest.qWait(wait)
 
@@ -174,7 +191,7 @@ def main() -> None:
         settle()
     settle(800)
     gc.collect()
-    widgets0, rss0 = len(app.allWidgets()), rss_mb()
+    widgets0, rss0, cur0 = len(app.allWidgets()), rss_mb(), cur_mb()
     for i in range(400):
         w.show_page(keys[i % len(keys)])
         settle()
@@ -182,8 +199,9 @@ def main() -> None:
             w.set_pref("palette", ("aegis-light", "noir")[i // 100 % 2])
     settle(1500)
     gc.collect()
-    widgets1, rss1 = len(app.allWidgets()), rss_mb()
-    print(f"after 400 page switches + 4 theme switches: widgets {widgets0} -> {widgets1}, peak RSS {rss0:.0f} -> {rss1:.0f} MB")
+    widgets1, rss1, cur1 = len(app.allWidgets()), rss_mb(), cur_mb()
+    print(f"after 400 page switches + 4 theme switches: widgets {widgets0} -> {widgets1}, "
+          f"current RSS {cur0:.0f} -> {cur1:.0f} MB (peak {rss0:.0f} -> {rss1:.0f} MB)")
     w.store.dirty = False
     w.close()
 

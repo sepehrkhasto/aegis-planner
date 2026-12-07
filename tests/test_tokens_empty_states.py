@@ -45,6 +45,8 @@ def test_every_page_has_the_same_outer_margins(win):
         if m is not None:
             seen[key] = (m.left(), m.top(), m.right(), m.bottom())
     pad = {k: v for k, v in seen.items() if v != (0, 0, 0, 0)}
+    notes = pad.pop("notes", None)                          # Phase 12: notes starts higher (no page title), same sides and bottom
+    assert notes is None or (notes[0], notes[2], notes[3]) == (tokens.PAGE[0], tokens.PAGE[2], tokens.PAGE[3])
     assert pad and set(pad.values()) == {tokens.PAGE}, pad
 
 

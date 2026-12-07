@@ -550,14 +550,13 @@ def test_scramble_label_settles_and_keeps_text(qtbot):
     assert lb.text() == "گزارش‌ها و تحلیل 12"
     wrapped = ScrambleLabel("x"); wrapped.setWordWrap(True); wrapped.replay(); assert not wrapped._run   # multi-line labels are left alone
 
-def test_page_title_scrambles_on_navigation(win, qtbot):
+def test_page_titles_are_plain_and_the_brand_still_settles(win, qtbot):
+    """Phase 05: page titles no longer shuffle (motion only where a state changes); the brand wordmark keeps its moment."""
     from aegis_desktop.ui.anim import ScrambleLabel
     setup_vault(win)
     win.show_page("tasks"); QApplication.processEvents()
-    titles = [l for l in win.pages["tasks"].findChildren(ScrambleLabel) if l.objectName() == "H1"]
-    assert titles and titles[0]._run
-    qtbot.waitUntil(lambda: not titles[0]._run, timeout=3000)
-    assert win._brand_lb.text() == "Aegis Planner"
+    assert not [l for l in win.pages["tasks"].findChildren(ScrambleLabel) if l.objectName() == "H1"]
+    qtbot.waitUntil(lambda: win._brand_lb.text() == "AEGIS", timeout=3000)
 
 def test_loading_button_state(qtbot):
     from PyQt6.QtWidgets import QPushButton
@@ -622,35 +621,8 @@ def _done_task_gui(day):
 
 
 # ------------------------------------------------ segmented bars, tasks table, pagination ---
-def test_segmented_progress_bar(win, qtbot):
-    from PyQt6.QtGui import QColor
-    from aegis_desktop.ui import anim
-    from aegis_desktop.ui.premium import SegmentedProgress, distinct_color
-    pal = theme.PALETTES[win.theme]
-    base = QColor(pal["accent"])
-    other = distinct_color(pal, [base])
-    assert min(((other.red() - t.red()) ** 2 + (other.green() - t.green()) ** 2 + (other.blue() - t.blue()) ** 2) ** 0.5
-               for t in [base]) >= 60                                                  # the second colour is clearly different
-    bar = SegmentedProgress([(3, base, "مراحل"), (0, other, "هیچ"), (2, other, "تسک")], 8)
-    qtbot.addWidget(bar); bar.resize(420, bar.height()); bar.show()
-    assert len(bar.segments) == 2 and bar.filled == pytest.approx(5 / 8)              # empty segments are dropped
-    assert "مراحل ۳" in bar.toolTip() and "باقی‌مانده ۳" in bar.toolTip()
-    assert bar in anim._STRIPE_W                                                       # unfinished + visible: stripes march
-    qtbot.wait(60); anim.stripe_tick(); assert not bar.grab().isNull()
-    bar.hide(); assert bar not in anim._STRIPE_W                                        # hidden: no clock work
-    full = SegmentedProgress([(4, base, "الف")], 4); qtbot.addWidget(full); full.show()
-    assert full.filled == pytest.approx(1.0) and full not in anim._STRIPE_W             # complete: static
-    old = anim.MOTION[0]
-    anim.MOTION[0] = False
-    try:
-        calm = SegmentedProgress([(1, base, "الف")], 4); qtbot.addWidget(calm); calm.show()
-        assert calm not in anim._STRIPE_W and not calm.grab().isNull()
-    finally:
-        anim.MOTION[0] = old
-
-
-def test_goal_and_habit_cards_carry_segmented_bar(win):
-    from aegis_desktop.ui.premium import GoalCard, HabitCard, SegmentedProgress
+def test_goal_rows_are_flat_with_a_ring_and_no_bar(win):
+    from aegis_desktop.ui.premium import GoalCard, HabitCard
     setup_vault(win)
     v = win.store.vault
     g = logic.new_goal("هدف تست", ms=[{"id": "a", "text": "الف", "done": True}, {"id": "b", "text": "ب", "done": False}])
@@ -666,13 +638,12 @@ def test_goal_and_habit_cards_carry_segmented_bar(win):
     win.changed()
     win.show_page("goals"); win.pages["goals"].refresh()
     card = next(w for w in win.pages["goals"].findChildren(GoalCard) if w.gid == g["id"])
-    bar = card.findChild(SegmentedProgress)
-    assert bar is not None and bar.total == 5
-    assert [round(n) for n, _c, _t in bar.segments] == [1, 1, 1]                        # milestone / done task / doing task
+    assert card.flat and card.objectName() == "Row"                                     # Phase 4.4: a row, not a boxed card
+    assert card.ring.compact              # the ring is the one progress mark
+    assert card.ring.target == pytest.approx(2 / 5)                                     # 1 of 2 steps + 1 of 3 tasks
+    assert "۱/۲ مرحله" in card.sub.text() and "۱/۳ تسک" in card.sub.text()             # one quiet line of facts
     win.show_page("habits"); win.pages["habits"].refresh()
     hc = next(w for w in win.pages["habits"].findChildren(HabitCard) if w.hid == h["id"])
-    hb = hc.findChild(SegmentedProgress)
-    assert hb is not None and hb.total == 30 and [round(n) for n, _c, _t in hb.segments] == [7, 3]
 
 
 def test_tasks_table_hover_status_and_round_buttons(win, qtbot, monkeypatch):
@@ -798,7 +769,11 @@ def test_backup_browser_pagination(win, tmp_path):
 def test_brand_themes_and_theme_dots(win, qtbot):
     from PyQt6.QtTest import QTest
     assert theme.THEME_DOTS == ["noir", "ivory", "aegis-light"] and theme.THEME_ORDER[0] == "noir" and theme.DEFAULT_THEME == "noir"
-    assert theme.THEMES["noir"]["pal"]["accent"] == "#dfe2e8" and theme.THEMES["noir"]["pal"]["bg"] == "#060607"
+    # 2.12 redesign: Noir's surfaces were lifted into an even ladder (docs/design/DESIGN_SYSTEM.md, colour)
+    assert theme.THEMES["noir"]["pal"]["accent"] == "#dfe2e8" and theme.THEMES["noir"]["pal"]["bg"] == "#0a0a0c"
+    pal = theme.THEMES["noir"]["pal"]
+    from aegis_desktop.ui.themes_data import _lum
+    assert _lum(pal["bg"]) < _lum(pal["panel"]) < _lum(pal["hover"]) < _lum(pal["panel2"])          # the ladder only climbs
     assert win.theme == "dark" and win.prefs.get("palette", "noir") == "noir"
     d = win.theme_dots
     assert len(d.order) == 3
@@ -812,5 +787,5 @@ def test_brand_themes_and_theme_dots(win, qtbot):
     setup_vault(win)
     st = win.pages["settings"]; st.refresh()
     assert set(st.picker.cards) == set(theme.THEME_ORDER) and st.picker.cards["ivory"].on
-    st.picker.picked.emit("ocean"); st.refresh()
-    assert win.theme == "dark" and st.picker.cards["ocean"].on and not st.picker.cards["ivory"].on
+    st.picker.picked.emit("midnight"); st.refresh()
+    assert win.theme == "dark" and st.picker.cards["midnight"].on and not st.picker.cards["ivory"].on

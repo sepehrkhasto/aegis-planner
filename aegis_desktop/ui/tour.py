@@ -19,7 +19,7 @@ import time
 from typing import Callable
 
 from PyQt6.QtCore import QEasingCurve, QEvent, QPoint, QRect, QRectF, QSize, Qt, QTimer, QVariantAnimation, pyqtSignal
-from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen
+from PyQt6.QtGui import QBrush, QColor, QFont, QFontMetrics, QLinearGradient, QPainter, QPainterPath, QPen
 from PyQt6.QtWidgets import QGraphicsOpacityEffect, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from .. import __version__
@@ -28,6 +28,7 @@ from . import anim, theme
 from .combo_popup import paint_glass
 from .premium import alpha
 from .widgets import button, label
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -302,7 +303,11 @@ class _Bar(QWidget):
         p.drawRoundedRect(r, 1.5, 1.5)
         w = r.width() * self.k
         fr = QRectF(r.right() - w if self.isRightToLeft() else r.left(), r.top(), w, r.height())
-        p.setBrush(QColor(pal["accent"]))
+        from .semantic import HUES, _oklch
+        g = QLinearGradient(r.left(), 0, r.right(), 0)                   # progress wears the nine hues (the brand's one colourful line)
+        for i, hue in enumerate(HUES):
+            g.setColorAt(i / (len(HUES) - 1), _oklch(0.76, 0.13, hue))
+        p.setBrush(QBrush(g))
         p.drawRoundedRect(fr, 1.5, 1.5)
 
 
@@ -574,7 +579,7 @@ class Tour(QWidget):
             return
         a = old if old is not None else QRectF(new.center().x() - 2, new.center().y() - 2, 4, 4)
         an = QVariantAnimation(self)
-        an.setDuration(460)
+        an.setDuration(MS_LARGE)
         an.setEasingCurve(QEasingCurve.Type.InOutCubic)
         an.setStartValue(0.0)
         an.setEndValue(1.0)
@@ -612,7 +617,7 @@ class Tour(QWidget):
             self._fx.setOpacity(1.0)
             return
         rise = QVariantAnimation(self)
-        rise.setDuration(300)
+        rise.setDuration(MS_LARGE)
         rise.setStartValue(float(pos.y() + 10))
         rise.setEndValue(float(pos.y()))
         rise.setEasingCurve(QEasingCurve.Type.OutCubic)
@@ -654,7 +659,7 @@ class Tour(QWidget):
             fx = QGraphicsOpacityEffect(self)
             self.setGraphicsEffect(fx)
             an = QVariantAnimation(self)
-            an.setDuration(200)
+            an.setDuration(MS_PANEL)
             an.setStartValue(1.0)
             an.setEndValue(0.0)
             an.valueChanged.connect(lambda v: fx.setOpacity(float(v)))
@@ -718,8 +723,8 @@ class Tour(QWidget):
         pulse = 0.5 + 0.5 * math.sin((time.monotonic() - self._t0) * 2.4) if anim.MOTION[0] else 0.5
         acc = QColor(pal["accent"])
         p.setBrush(Qt.BrushStyle.NoBrush)
-        for w, a in ((12, 0.07), (7, 0.13), (3.5, 0.24)):     # a soft halo around the edge
-            p.setPen(QPen(alpha(acc, a + 0.10 * pulse), w))
+        for w, a in ((9, 0.06), (4, 0.12)):                    # one soft halo, then the lit edge
+            p.setPen(QPen(alpha(acc, a + 0.07 * pulse), w))
             p.drawRoundedRect(h, rad, rad)
         p.setPen(QPen(alpha(acc, 0.85), 1.4))
         p.drawRoundedRect(h, rad, rad)

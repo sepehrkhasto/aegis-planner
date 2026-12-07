@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import datetime as dt
 
-from PyQt6.QtCore import QEvent, QObject, QRectF, Qt, QTimer, QVariantAnimation
+from PyQt6.QtCore import QEvent, QObject, QPointF, QRectF, Qt, QTimer, QVariantAnimation
 from PyQt6.QtGui import QColor, QFont, QPainter, QPen
 from PyQt6.QtWidgets import QGraphicsOpacityEffect, QWidget
 
@@ -18,6 +18,7 @@ from ..core.jalali import fa
 from .anim import MOTION
 from .fx_widgets import IconToolButton, _fpal
 from .premium import RoundButton, mix
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
 
 
 def pick_tasks(vault: dict) -> list[dict]:
@@ -45,6 +46,8 @@ class FocusMode(QWidget):
         self.setAutoFillBackground(False)
         self.i = 0
         self.task_id: str | None = None
+        from .grid_glow import GridGlow
+        self.grid = GridGlow(self, cell=24, strength=0.9)                  # the room is an open surface: the live grid, as on the sign-in screen
         self._rects: dict[str, QRectF] = {}
         self.page = win.pages["focus"]
         self.play = RoundButton("play", 76, self)
@@ -58,7 +61,7 @@ class FocusMode(QWidget):
         self.fx = QGraphicsOpacityEffect(self)
         self.setGraphicsEffect(self.fx)
         self.an = QVariantAnimation(self)
-        self.an.setDuration(320)
+        self.an.setDuration(MS_LARGE)
         self.an.valueChanged.connect(lambda v: self.fx.setOpacity(float(v)))
         self.hide()
 
@@ -137,17 +140,20 @@ class FocusMode(QWidget):
         bg = mix(bg, QColor("#000000"), 0.55)
         bg.setAlpha(251)
         p.fillRect(self.rect(), bg)
+        self.grid.paint(p, QRectF(self.rect()), pal)
         w, h = self.width(), self.height()
         cx, cy = w / 2, h * 0.34
         R = min(w, h) * 0.20
         pg = self.page
         total = max(1, pg._dur(pg.mode))
         frac = max(0.0, min(1.0, (total - pg.left) / total))
-        p.setPen(QPen(QColor(pal["line"]), 3))
+        p.setPen(QPen(QColor(pal["line"]), 2))
         p.setBrush(Qt.BrushStyle.NoBrush)
         p.drawEllipse(QRectF(cx - R, cy - R, 2 * R, 2 * R))
+        from .brand import paint_apex
+        paint_apex(p, QPointF(cx, max(34.0, cy - R - 34)), 26, mix(QColor(pal["muted"]), QColor(pal["bg"]), 0.25))     # the brand, small and quiet
         if frac > 0:
-            pen = QPen(QColor(pal["accent"] if pg.mode == "work" else pal["ok"]), 3.5)
+            pen = QPen(QColor(pal["accent"] if pg.mode == "work" else pal["ok"]), 3.0)
             pen.setCapStyle(Qt.PenCapStyle.RoundCap)
             p.setPen(pen)
             p.drawArc(QRectF(cx - R, cy - R, 2 * R, 2 * R), 90 * 16, int(-frac * 360 * 16))

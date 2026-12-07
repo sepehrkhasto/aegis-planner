@@ -493,3 +493,173 @@ def test_task_form_uses_time_field_and_saves_times(win, qtbot):
     d.accept()
     t = win.store.vault["tasks"][-1]
     assert (t["timeFrom"], t["timeTo"]) == ("08:15", "09:45")
+
+
+def test_tasks_list_is_calm(win, qtbot):
+    """Phase 4.1: the status column shows up only when something is «در حال انجام»; the list stops growing at TABLE_MAX;
+    meta columns recede (muted) while the title keeps the text colour."""
+    from PyQt6.QtCore import Qt
+    from aegis_desktop.core import logic
+    from aegis_desktop.ui.task_table import COL_CAT, COL_DUE, COL_STATUS, COL_TITLE
+    from aegis_desktop.ui.tokens import TABLE_MAX
+    setup_vault(win)
+    win.store.vault["tasks"].clear()
+    win.store.vault["tasks"].append(logic.new_task("a", due="2030-01-02"))
+    win.resize(1900, 900)
+    win.show_page("tasks")
+    tp = win.pages["tasks"]
+    tp.refresh(); qtbot.wait(60)
+    assert tp.table.isColumnHidden(COL_STATUS)
+    assert tp.table.width() <= TABLE_MAX
+    doing = logic.new_task("b"); logic.set_status(doing, "doing")
+    win.store.vault["tasks"].append(doing)
+    tp.refresh(); qtbot.wait(60)
+    assert not tp.table.isColumnHidden(COL_STATUS)
+    m = tp.table.model()
+    fg = lambda c: m.data(m.index(0, c), Qt.ItemDataRole.ForegroundRole)
+    assert fg(COL_CAT) is not None and fg(COL_DUE) is not None and fg(COL_TITLE) is None
+
+
+def test_habits_page_is_calm(win, qtbot):
+    """Phase 4.2: habit rows are flat, the year grid only appears once there is history and then spans the data, the
+    four figures are DayStat (no boxed tiles)."""
+    import datetime as dt
+    from aegis_desktop.core import logic
+    from aegis_desktop.ui.premium import DayStat, HabitCard, HabitHeatmap
+    setup_vault(win)
+    v = win.store.vault
+    v["habits"].clear()
+    h = logic.new_habit("x")
+    for d in range(5):
+        logic.habit_toggle(h, dt.date.today() - dt.timedelta(days=d))
+    v["habits"].append(h)
+    win.changed(); win.show_page("habits"); hp = win.pages["habits"]; hp.refresh(); qtbot.wait(40)
+    assert all(isinstance(k, DayStat) for k in (hp.k_today, hp.k_streak, hp.k_rate, hp.k_total))
+    card = hp.findChildren(HabitCard)[0]
+    assert card.flat and card.objectName() == "Row"
+    hm = hp.findChildren(HabitHeatmap)[0]
+    assert not hm.has_history and hm.isHidden()                       # five days of data: no grid of empty squares
+    logic.habit_toggle(h, dt.date.today() - dt.timedelta(days=40))
+    hp.refresh(); qtbot.wait(40)
+    hm = hp.findChildren(HabitHeatmap)[0]
+    hm.resize(900, 140)
+    assert hm.has_history and hm.weeks < 52 and hm.weeks >= hm.MIN_WEEKS
+
+
+def test_icon_buttons_are_flat(qapp):
+    """The old bevelled 3D tile is reserved for ritual objects: a ghost button paints nothing at rest."""
+    from PyQt6.QtGui import QImage, QPainter
+    from aegis_desktop.ui.fx_widgets import IconToolButton
+    b = IconToolButton("dots", "x", size=34, variant="ghost")
+    b.resize(34, 37)
+    img = QImage(34, 37, QImage.Format.Format_ARGB32)
+    img.fill(0)
+    from PyQt6.QtWidgets import QWidget
+    b.render(img, flags=QWidget.RenderFlag.DrawChildren)                  # no window background: only what the button paints
+    corners = [img.pixelColor(x, y).alpha() for x, y in ((3, 3), (30, 3), (3, 30), (30, 30))]
+    assert corners == [0, 0, 0, 0]                                        # no tile, no shadow
+
+
+def test_calendar_is_calm(win, qtbot):
+    """Phase 4.3: the month and the time grids sit on the page (no panel slab, no weekend slab, no heat wash), a task is a
+    colour dot and a title with no wash at rest, the side column is a flat rail, its list has no hover actions (they cut
+    every title to a stub), the agenda is flat rows and the print button is an icon."""
+    from PyQt6.QtGui import QColor, QImage, QPainter
+    from PyQt6.QtCore import QRectF
+    from aegis_desktop.core import jalali
+    from aegis_desktop.ui import calendar_view as cv
+    from aegis_desktop.ui.fx_widgets import IconToolButton
+    setup_vault(win)
+    win.show_page("calendar"); cp = win.pages["calendar"]; cp.refresh(); qtbot.wait(40)
+    assert isinstance(cp.print_btn, IconToolButton) and cp.print_btn.variant == "ghost"
+    assert isinstance(cp.mini.parentWidget(), cv._Rail)
+    dl = cp.day_list.itemDelegate()
+    assert isinstance(dl, cv.DayRowDelegate) and dl._enabled() is False
+    # a chip paints nothing behind its text at rest: the pixel at the far end of an empty-looking chip is the page's own
+    pal = cv._pal(win.theme)
+    im = QImage(220, 24, QImage.Format.Format_ARGB32)
+    im.fill(0)
+    p = QPainter(im)
+    cv._chip(p, QRectF(0, 0, 220, 24), {"title": "x", "pr": "high"}, pal, cp.font())
+    p.end()
+    assert im.pixelColor(2, 12).alpha() == 0                           # nothing under the start edge
+    im.fill(0)
+    p = QPainter(im)
+    cv._chip(p, QRectF(0, 0, 220, 24), {"title": "x", "pr": "high"}, pal, cp.font(), hover=True)
+    p.end()
+    assert im.pixelColor(2, 12).alpha() > 0                            # the wash only appears when lifted / hovered
+    # month grid: an empty stretch of a Friday cell and of an ordinary day are both the page's own ground (no weekend slab)
+    cp._go_view(0); qtbot.wait(40)
+    img = cp.month.grab().toImage()
+    ground = QColor(pal["bg"]).name()
+    for r_, d_ in cp.month._cells[:2]:                                 # the first row: Saturday... and its neighbours
+        assert img.pixelColor(int(r_.center().x()), int(r_.bottom() - 6)).name() == ground
+    fr = [r_ for r_, d_ in cp.month._cells if jalali.weekday_index(d_) == 6][1]
+    assert img.pixelColor(int(fr.center().x()), int(fr.bottom() - 6)).name() == ground
+
+
+def test_goals_page_is_calm(win, qtbot):
+    """Phase 4.4: the four figures are DayStat (no boxed tiles), each goal is a flat row with a compact ring, a closed goal
+    is marked once (a badge), and an open one with a distant deadline carries no badge at all."""
+    from aegis_desktop.core import logic
+    from aegis_desktop.ui.premium import Chips, DayStat, GoalCard
+    setup_vault(win)
+    v = win.store.vault
+    v["goals"].clear()
+    v["goals"].append(logic.new_goal("باز", ms=[{"text": "الف", "done": False}]))
+    v["goals"].append(logic.new_goal("بسته", ms=[{"text": "ب", "done": True}]))
+    win.changed(); win.show_page("goals"); gp = win.pages["goals"]; gp.refresh(); qtbot.wait(40)
+    assert all(isinstance(k, DayStat) for k in (gp.k_avg, gp.k_active, gp.k_soon, gp.k_done)) and gp.k_avg.ring
+    cards = gp.findChildren(GoalCard)
+    assert len(cards) == 2 and all(c.flat and c.ring.compact for c in cards)
+    by_badge = sorted(len(c.findChildren(Chips)) for c in cards)
+    assert by_badge == [0, 1]                     # only the finished goal wears a badge
+
+
+def test_goal_row_warns_about_slipped_tasks_even_when_its_own_date_is_far(win, qtbot):
+    """The segmented bar used to show late tasks; the row now says so in one badge, and only then."""
+    import datetime as dt
+    from aegis_desktop.core import jalali, logic
+    from aegis_desktop.ui.premium import Chips, GoalCard
+    setup_vault(win)
+    v = win.store.vault
+    v["goals"].clear(); v["tasks"].clear()
+    g = logic.new_goal("هدف", ms=[{"text": "الف", "done": False}])
+    v["goals"].append(g)
+    t = logic.new_task("عقب", goalId=g["id"])
+    t["due"] = jalali.date_to_due(dt.date.today() - dt.timedelta(days=3))
+    v["tasks"].append(t)
+    win.changed(); win.show_page("goals"); gp = win.pages["goals"]; gp.refresh(); qtbot.wait(40)
+    card = gp.findChildren(GoalCard)[0]
+    items = [it for c in card.findChildren(Chips) for it in c.items]
+    assert any("تسک عقب‌افتاده" in t_ for t_, _tone, _ic in items)
+    t["done"] = True
+    win.changed(); gp.refresh(); qtbot.wait(40)
+    assert not [it for c in gp.findChildren(GoalCard)[0].findChildren(Chips) for it in c.items if "عقب" in it[0]]
+
+
+def test_reports_page_is_calm(win, qtbot):
+    """Phase 4.5: the four figures are DayStat (no boxed tiles), no panel is a card, and the two charts that repeated
+    another one (radar = weekday bars, priority donut = the small-multiples pie + the insights line) are gone."""
+    from aegis_desktop.ui.premium import CardFrame, DayStat
+    setup_vault(win)
+    win.show_page("reports"); rp = win.pages["reports"]; rp.refresh(); qtbot.wait(40)
+    assert set(rp.tiles) == {"total_done", "open", "overdue", "pomodoros"}
+    assert all(isinstance(t, DayStat) for t in rp.tiles.values())
+    assert not rp.findChildren(CardFrame)
+    assert not hasattr(rp, "radar") and not hasattr(rp, "pr_donut")
+    assert rp.spark.rows and rp.hbars.data and rp.area.data
+
+
+def test_focus_page_is_calm(win, qtbot):
+    """Phase 4.6: the timer sits on the page (no card), the figures are DayStat, the side buttons are ghost icon buttons,
+    and the dial draws twelve hour marks only (no 60-tick bezel, no pool of light)."""
+    import inspect
+    from aegis_desktop.ui.premium import CardFrame, DayStat, FocusDial
+    setup_vault(win)
+    win.show_page("focus"); fp = win.pages["focus"]; fp.refresh(); qtbot.wait(40)
+    assert not fp.findChildren(CardFrame)
+    assert isinstance(fp.k_sessions, DayStat) and isinstance(fp.k_minutes, DayStat)
+    assert fp.b_skip.variant == "ghost" and fp.b_reset.variant == "ghost"
+    src = inspect.getsource(FocusDial.paintEvent)
+    assert "range(0, 60, 5)" in src and "QRadialGradient" not in src

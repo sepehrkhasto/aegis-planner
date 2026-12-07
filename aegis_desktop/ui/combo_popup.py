@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import QWidget
 from . import anim
 from .fx_widgets import _fpal, _mix
 from .theme import AL_R, rr
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
 
 
 def paint_glass(p: QPainter, r: QRectF, pal: dict, rad: float) -> bool:
@@ -71,7 +72,7 @@ class ComboPopup(QWidget):
         self.resize(self.pw + 2 * self.SHADOW, self.ph + 2 * self.SHADOW)
         self.place()
         self._an = QVariantAnimation(self)
-        self._an.setDuration(150)
+        self._an.setDuration(MS_MICRO)
         self._an.setEasingCurve(QEasingCurve.Type.OutCubic)
         self._an.valueChanged.connect(self._tick)
         self._scroll_to(self.hot)

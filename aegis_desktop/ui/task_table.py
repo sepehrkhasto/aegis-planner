@@ -23,7 +23,7 @@ from ..core import jalali, logic
 from ..core.jalali import fa
 from . import icons
 from .theme import AL_R
-from .fx_widgets import _Anim, _fpal, color_hex, paint_badge
+from .fx_widgets import _Anim, _fpal, color_hex
 from . import micro
 from .premium import CheckCellDelegate, _paint_empty, alpha, is_checked, mix, paint_check
 
@@ -186,8 +186,10 @@ class TaskTableModel(QAbstractTableModel):
         if role == Qt.ItemDataRole.ForegroundRole:
             if c == COL_TITLE and done:
                 return self.colors["muted"]
-            if c == COL_DUE and due_col:
-                return self.colors[due_col]
+            if c == COL_DUE:
+                return self.colors[due_col or "muted"]            # overdue = danger, today = text, everything else recedes
+            if c in (COL_CAT, COL_TAGS):
+                return self.colors["muted"]
             return None
         if role == Qt.ItemDataRole.FontRole and c == COL_TITLE and done:
             return self.strike
@@ -373,7 +375,7 @@ class HoverTable(QTableView):
             if g == g0 and y < 0:                                       # sticky: pinned to the top, pushed up by the next
                 ny = self.rowViewportPosition(m.starts[g + 1]) if g + 1 < n else 10 ** 6
                 y = min(0, ny - BAND)
-                p.fillRect(0, y, vp.width(), BAND, QColor(pal["panel"]))
+                p.fillRect(0, y, vp.width(), BAND, QColor(pal["bg"]))
                 p.fillRect(0, y + BAND - 1, vp.width(), 1, QColor(pal["line"]))
             self._paint_header(p, QRectF(0, y, vp.width(), BAND), m.gkeys[g], m.group_title(g), pal)
         p.end()
@@ -389,7 +391,7 @@ class HoverTable(QTableView):
         f = QFont(p.font())
         f.setBold(False)
         p.setFont(f)                                                 # the count is quieter than the name
-        p.setPen(QColor(pal["muted"]))
+        p.setPen(QColor(pal.get("faint", pal["muted"])))
         p.drawText(area.adjusted(0, 0, -(nw + 10), 0), AL_R | Qt.AlignmentFlag.AlignVCenter, count)
         f.setBold(True)
         p.setFont(f)
@@ -564,10 +566,13 @@ class TaskCellDelegate(CheckCellDelegate):
         if sel:
             p.fillRect(opt.rect, QColor(pal["soft"]))
         t = tbl.row_hover(idx.row()) if isinstance(tbl, HoverTable) else 0.0
-        if t > 0.004:
-            p.fillRect(opt.rect, alpha(pal["accent"], HoverTable.HOVER_A * t * (0.6 if sel else 1.0)))
-            if idx.column() == COL_CHECK:                    # slim accent bar on the start edge (right in RTL)
-                p.fillRect(QRectF(opt.rect.right() - 2.5, opt.rect.top() + 9, 3, opt.rect.height() - 18), alpha(pal["accent"], 0.9 * t))
+        if t > 0.004:                                        # the surface ladder's «hover» step; accent stays out of lists
+            p.fillRect(opt.rect, alpha(pal.get("hover", pal["panel2"]), t * (0.6 if sel else 1.0)))
+        m = idx.model()
+        r = idx.row()
+        last = r + 1 >= m.rowCount() or (hasattr(m, "band") and m.band(r + 1))
+        if not last:                                         # one hairline between rows (not above a group header)
+            p.fillRect(QRectF(opt.rect.left(), opt.rect.bottom(), opt.rect.width(), 1), alpha(pal["line"], 0.55))
 
     def _shift(self, opt, idx):
         """Grouped mode: the top BAND px of a group's first row belong to its header - content is painted below."""
@@ -610,9 +615,8 @@ class TaskCellDelegate(CheckCellDelegate):
             ck = micro.check_k(opt.widget, idx.data(UR))
             paint_check(p, r, is_checked(idx.data(Qt.ItemDataRole.CheckStateRole)), pal,
                         bool(opt.state & QStyle.StateFlag.State_MouseOver), ck[0] if ck else None)
-        elif col in (COL_PRIO, COL_STATUS) and idx.data() and idx.data(Qt.ItemDataRole.UserRole + 5):
-            paint_badge(p, QRectF(opt.rect), idx.data(), idx.data(Qt.ItemDataRole.UserRole + 5), opt.font, pal,
-                        dot=(col == COL_STATUS))
+        elif col in (COL_PRIO, COL_STATUS):
+            self._paint_mark(p, opt, idx, pal, col)
         elif col == COL_ACT:
             self._paint_buttons(p, opt, idx, pal)
         else:
@@ -654,6 +658,26 @@ class TaskCellDelegate(CheckCellDelegate):
         p.setPen(QPen(mix(QColor(pal["text"]), QColor(pal["muted"]), 0.6), fm.lineWidth()))
         p.drawLine(QPointF(rect.right() - 3, y), QPointF(rect.right() - 3 - tw * s, y))
 
+    def _paint_mark(self, p: QPainter, opt, idx, pal: dict, col: int) -> None:
+        """Priority and status are marks, not pills. Only what is worth a glance is drawn: «high» priority, and a status of
+        doing / done. «Normal» and «low» say nothing, and «late» is already said by the section header and the red date."""
+        text, tone = idx.data() or "", idx.data(TONE)
+        if not text or (col == COL_PRIO and tone != "danger") or (col == COL_STATUS and text == STATUS_LABEL["late"]):
+            return
+        from .premium import tone_color
+        c = tone_color(tone or "muted", pal)
+        r = QRectF(opt.rect).adjusted(8, 0, -8, 0)
+        f = QFont(opt.font)
+        f.setPointSizeF(max(8.0, f.pointSizeF() - 1.0))
+        p.setFont(f)
+        fm = QFontMetrics(f)
+        w = fm.horizontalAdvance(text)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(c)
+        p.drawEllipse(QPointF(r.right() - 3.0, r.center().y()), 3.0, 3.0)                     # RTL: the mark leads, on the right
+        p.setPen(c)
+        p.drawText(QRectF(r.right() - 14 - w, r.top(), w + 2, r.height()), AL_R | Qt.AlignmentFlag.AlignVCenter, text)
+
     def _paint_buttons(self, p: QPainter, opt, idx, pal: dict) -> None:
         tbl = opt.widget
         row = idx.row()
@@ -663,7 +687,7 @@ class TaskCellDelegate(CheckCellDelegate):
         pressed = getattr(tbl, "_press", None)
         for i, r in enumerate(button_rects(QRectF(opt.rect))):
             kind = ACTIONS[i][1]
-            base = 0.45 + 0.55 * reveal if kind == "more" else reveal        # calm rows: only ⋮ stays, dimmed
+            base = reveal                                                    # calm rows: nothing at rest, all three on hover / select
             if base <= 0.01:
                 continue
             h = tbl.btn_hover(row, i) if isinstance(tbl, HoverTable) else 0.0
@@ -673,12 +697,10 @@ class TaskCellDelegate(CheckCellDelegate):
             rr_ = r.adjusted(1, 1, -1, -1) if down else r
             p.setOpacity(base)
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor(0, 0, 0, 40 if QColor(pal["bg"]).lightness() < 128 else 16))      # tiny drop shadow
-            p.drawEllipse(rr_.translated(0, 1.2))
-            fill = mix(QColor(pal["panel2"]), tone, 0.20 * h)
-            p.setBrush(fill)
-            p.setPen(QPen(mix(QColor(pal["line"]), tone, 0.75 * h), 1))
-            p.drawEllipse(rr_)
+            if h > 0.01:                                                     # flat: a disc only under the pointer
+                p.setBrush(mix(QColor(pal["panel2"]), tone, 0.20 * h))
+                p.setPen(QPen(alpha(mix(QColor(pal["line"]), tone, 0.75), h), 1))
+                p.drawEllipse(rr_)
             ic = mix(QColor(pal["muted"]), QColor(pal["danger"] if danger else pal["acc_text"]), h)
             pm = icons.pixmap(ACTIONS[i][0], ic.name(), 15)
             s = 15

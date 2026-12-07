@@ -21,6 +21,7 @@ from PyQt6.QtWidgets import (QAbstractSpinBox, QComboBox, QFrame, QGraphicsEffec
 from .anim import MOTION
 from .fx_widgets import _fpal
 from .theme import rr
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
 
 # ================================================================== press ===
 _DOWN = 0.98
@@ -98,7 +99,7 @@ def _press_clear(w: QWidget) -> None:
 
 
 _OUT = QEasingCurve(QEasingCurve.Type.OutCubic)
-_SPRING = QEasingCurve(QEasingCurve.Type.OutBack)
+_SPRING = QEasingCurve(QEasingCurve.Type.OutCubic)
 _SPRING.setOvershoot(2.2)
 
 
@@ -109,7 +110,7 @@ class PressButton(QPushButton):
     def __init__(self, *a, **k):
         super().__init__(*a, **k)
         self._rip = QVariantAnimation(self)
-        self._rip.setDuration(520)
+        self._rip.setDuration(MS_LARGE)
         self._rip.setStartValue(0.0)
         self._rip.setEndValue(1.0)
         self._rip.setEasingCurve(_OUT)
@@ -225,13 +226,13 @@ class _FocusRing(QWidget):
         if self.k <= 0.004:
             return
         pal = _fpal(self.host)
-        acc = QColor(pal["accent2"])
+        acc = QColor(pal.get("focus", pal["accent2"]))           # the focus token (Phase 06.4)
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         r = QRectF(self.rect())
         rad = rr(8)
         halo = QColor(acc)
-        halo.setAlphaF(0.20 * self.k)
+        halo.setAlphaF(0.16 * self.k)
         p.setPen(QPen(halo, 3.0))
         p.setBrush(Qt.BrushStyle.NoBrush)
         p.drawRoundedRect(r.adjusted(1.5, 1.5, -1.5, -1.5), max(0.0, rad - 1), max(0.0, rad - 1))
@@ -348,7 +349,7 @@ def ease(name: str, t: float) -> float:
     return _EASE[name].valueForProgress(max(0.0, min(1.0, t)))
 
 
-_BACK = QEasingCurve(QEasingCurve.Type.OutBack)
+_BACK = QEasingCurve(QEasingCurve.Type.OutCubic)
 _BACK.setOvershoot(1.9)
 _EASE = {"back": _BACK, "out": QEasingCurve(QEasingCurve.Type.OutCubic)}
 
@@ -409,7 +410,7 @@ class _Morph(QWidget):
         self.an = QVariantAnimation(self)
         self.an.setStartValue(0.0)
         self.an.setEndValue(1.0)
-        self.an.setDuration(240)
+        self.an.setDuration(MS_PANEL)
         self.an.setEasingCurve(QEasingCurve(QEasingCurve.Type.OutCubic))
         self.an.valueChanged.connect(self._step)
         self.an.finished.connect(self._done)
@@ -550,7 +551,7 @@ def reveal(w: QWidget, dist: int = 18, ms: int = 300) -> None:
     an.setStartValue(0.0)
     an.setEndValue(1.0)
     an.setDuration(ms)
-    spring = QEasingCurve(QEasingCurve.Type.OutBack)
+    spring = QEasingCurve(QEasingCurve.Type.OutCubic)
 
     def step(t) -> None:
         try:

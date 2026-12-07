@@ -76,20 +76,12 @@ def paint_shell(p: QPainter, pal: dict, tilt: tuple = (0.0, 0.0), center: tuple 
     p.setBrush(g)
     p.drawPath(body)
     p.setClipPath(body)
-    brand.paint_grain(p, card, pal, 1.0, body)
-    p.translate(-tx * 5.0, -ty * 4.0)                                    # the far layer shifts against the pointer
-    cx, cy = center
-    for i, (r0, k, amp) in enumerate(((176, 40, 0.030), (146, 32, 0.040), (116, 24, 0.055), (88, 18, 0.075), (62, 12, 0.10))):
-        c = QColor(acc if i % 2 == 0 else a2)
-        c.setAlphaF(0.17 if dark else 0.24)
-        p.setPen(QPen(c, 0.7))
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        p.drawPath(_rosette(cx, cy, r0, k, amp))
+    p.translate(-tx * 5.0, -ty * 4.0)                                    # (Phase 08: no grain, no guilloche - a quiet plate)
     p.restore()
 
 
 def paint_frame(p: QPainter, pal: dict) -> None:
-    """Metal double border + gilt corner ticks (drawn last, over everything)."""
+    """Double border (drawn last, over everything)."""
     p.save()
     p.setBrush(Qt.BrushStyle.NoBrush)
     p.setPen(brand.metal_pen(QPointF(0, 0), QPointF(W, H), pal, 2.0))
@@ -98,7 +90,6 @@ def paint_frame(p: QPainter, pal: dict) -> None:
     inner.setAlphaF(0.9)
     p.setPen(QPen(inner, 0.9))
     p.drawRoundedRect(QRectF(9, 9, W - 18, H - 18), RAD - 8, RAD - 8)
-    brand.paint_crest(p, QRectF(0, 0, W, H), pal, inset=15.0, arm=11.0, alpha=170)
     p.restore()
 
 

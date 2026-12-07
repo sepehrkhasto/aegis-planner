@@ -9,6 +9,7 @@ from PyQt6.QtWidgets import QWidget
 from .anim import MOTION
 from .fx_widgets import _fpal
 from .theme import rr
+from .tokens import MS_SEAL  # noqa: E402  (motion language, Phase 05)
 
 
 
@@ -91,6 +92,17 @@ class _Doors(_Overlay):
         self.hold = self.HOLD if hold is None else hold          # the shield sits whole this long (fraction of the run)
         self.caption = caption                                     # engraved line under the shield (the creation ritual)
         self._mark = None
+        self._hues: dict[int, QColor] = {}
+        from .grid_glow import GridGlow
+        self.grid = GridGlow(self, cell=26, active=lambda: False)     # the brand grid rides on the doors
+
+    def _hue(self, deg: float) -> QColor:
+        from .semantic import _oklch
+        k = int(deg) % 360
+        c = self._hues.get(k)
+        if c is None:
+            c = self._hues[k] = QColor(_oklch(0.74, 0.15, float(k)))
+        return QColor(c)
 
     def _openness(self) -> float:
         """0 = doors shut, 1 = fully apart."""
@@ -142,28 +154,35 @@ class _Doors(_Overlay):
             p.fillRect(rect, g)
             p.save()
             p.setClipRect(rect)
+            self.grid.paint(p, QRectF(0, 0, w, h), pal)                    # lines only; they travel with the door
             p.setOpacity(p.opacity() * (1.0 - 0.85 * e))
             p.drawPixmap(QPointF(cx - size / 2 - (off if side < 0 else -off), cy - size / 2 - 0), mark,
                          QRectF(0, 0, mark.width(), mark.height()))
             p.restore()
-        if e < 0.995:                                                       # the lit seam between the doors
-            for wd, al in ((18, 26), (8, 60), (2, 230)):
-                col = QColor(acc.red(), acc.green(), acc.blue(), int(al * (1 - e)))
-                p.fillRect(QRectF(cx - wd / 2, 0, wd, h), col)
-            if self.opening or e > 0.01:
-                edge = QColor(acc.red(), acc.green(), acc.blue(), int(110 * (1 - e)))
-                p.fillRect(QRectF(-off + half - 1, 0, 1, h), edge)
-                p.fillRect(QRectF(half + off, 0, 1, h), edge)
+        if self.opening and self.k > self.hold * 0.5:                       # the colour ring of the opening film, as the doors part
+            from .overture import paint_wave
+            dt = (self.k - self.hold * 0.5) * self.an.duration() / 1000.0
+            paint_wave(p, w, h, QPointF(cx, cy), dt, 0.55, 1.9, 1.0, 46.0, hash(pal["accent"]) % 360, 1, self._hue)
+        if e < 0.995:                                                       # the seam between the doors: one hairline in the nine hues
+            from .semantic import HUES, _oklch
+            g = QLinearGradient(0, 0, 0, h)
+            for i, hue in enumerate(HUES):
+                col = _oklch(0.76, 0.14, hue)
+                col.setAlphaF(0.85 * (1 - e))
+                g.setColorAt(i / (len(HUES) - 1), col)
+            p.fillRect(QRectF(cx - 0.75, 0, 1.5, h), g)
+            glow = QColor(acc.red(), acc.green(), acc.blue(), int(22 * (1 - e)))
+            p.fillRect(QRectF(cx - 7, 0, 14, h), glow)
         sweep = self._seal_sweep()                                            # «مُهر شدن»: a ring closes around the mark (opens again on unlock)
         if sweep > 0.002:
             rad = size * 0.64
             ring = QRectF(cx - rad, cy - rad, rad * 2, rad * 2)
-            pen = QPen(QColor(acc.red(), acc.green(), acc.blue(), 70), 5.0)
+            pen = QPen(QColor(acc.red(), acc.green(), acc.blue(), 46), 4.0)
             pen.setCapStyle(Qt.PenCapStyle.RoundCap)
             p.setPen(pen)
             p.setBrush(Qt.BrushStyle.NoBrush)
             p.drawArc(ring, 90 * 16, int(-360 * 16 * sweep))                  # soft under-glow
-            pen = QPen(QColor(pal["accent2"]), 1.8)
+            pen = QPen(QColor(pal["accent2"]), 1.4)
             pen.setCapStyle(Qt.PenCapStyle.RoundCap)
             p.setPen(pen)
             p.drawArc(ring, 90 * 16, int(-360 * 16 * sweep))
@@ -179,20 +198,11 @@ class _Doors(_Overlay):
                     p.setBrush(Qt.BrushStyle.NoBrush)
                     p.setPen(QPen(QColor(acc.red(), acc.green(), acc.blue(), int(150 * (1 - kk))), 1.4))
                     p.drawEllipse(QPointF(cx, cy), rad * (1 + 0.35 * kk), rad * (1 + 0.35 * kk))
-        gk = self.k / (self.hold + 0.12) if self.opening else (self.k - 0.5) / 0.3
-        if 0.0 < gk < 1.0 and e < 0.35:                                       # one glint crosses the whole shield
-            x = -60 + (w + 120) * gk if self.opening else w + 60 - (w + 120) * gk
-            g = QLinearGradient(x - 60, 0, x + 60, 0)
-            hi = QColor(pal["accent2"])
-            g.setColorAt(0, QColor(hi.red(), hi.green(), hi.blue(), 0))
-            g.setColorAt(0.5, QColor(hi.red(), hi.green(), hi.blue(), int(58 * (1 - e) * brand_sin(gk))))
-            g.setColorAt(1, QColor(hi.red(), hi.green(), hi.blue(), 0))
-            p.fillRect(QRectF(0, 0, w, h), g)
         if self.caption and self.opening:                                     # «your vault is sealed»: fades in, then out as the doors part
             a = max(0.0, min(1.0, (self.k - 0.10) / 0.16)) * (1.0 - max(0.0, min(1.0, (e - 0.02) / 0.25)))
             if a > 0.01:
                 p.setOpacity(a)
-                p.setPen(QColor(pal["accent2"]))
+                p.setPen(QColor(pal["text"]))
                 p.setFont(brand.display_font(20, True, 3.0))
                 p.drawText(QRectF(0, cy + size / 2 + 18, w, 34), Qt.AlignmentFlag.AlignCenter, "AEGIS")
                 p.setPen(QColor(pal["text"]))
@@ -209,25 +219,25 @@ def brand_sin(t: float) -> float:
 
 
 def unlock_bloom(host: QWidget) -> None:
-    """The vault opens: the two halves of the shield part and the app appears behind them (~1.1 s, never blocks)."""
+    """The vault opens: the two halves of the shield part and the app appears behind them (~0.7 s, never blocks)."""
     if not MOTION[0] or host.width() < 100:
         return
-    _Doors(host, 1100, True).run()
+    _Doors(host, 700, True, hold=0.12).run()
 
 
 def vault_born(host: QWidget, caption: str) -> None:
     """First run, right after the vault is created: the shield stays whole for a long beat with an engraved line, then
-    the doors part (~2.4 s). The ritual that says «this is yours now»."""
+    the doors part (~1.7 s). The ritual that says «this is yours now»."""
     if not MOTION[0] or host.width() < 100:
         return
-    _Doors(host, 2400, True, hold=0.45, caption=caption).run()
+    _Doors(host, 1700, True, hold=0.40, caption=caption).run()
 
 
 def lock_close(host: QWidget, backdrop) -> None:
     """The vault closes over ``backdrop`` (a QPixmap of what was on screen); ``host`` already shows the sign-in page."""
     if not MOTION[0] or host.width() < 100 or backdrop is None or backdrop.isNull():
         return
-    _Doors(host, 1000, False, backdrop).run()
+    _Doors(host, 650, False, backdrop).run()
 
 
 class _Seal(_Overlay):
@@ -237,7 +247,7 @@ class _Seal(_Overlay):
     R = 66.0
 
     def __init__(self, host: QWidget):
-        super().__init__(host, 2600, QEasingCurve.Type.Linear)
+        super().__init__(host, MS_SEAL, QEasingCurve.Type.Linear)     # about one second (Phase 05)
 
     def paintEvent(self, _e) -> None:  # noqa: N802
         from . import brand
@@ -245,7 +255,7 @@ class _Seal(_Overlay):
         k = self.k
         c = QPointF(self.width() / 2, min(self.height() * 0.42, 240.0))
         slam = max(0.0, min(1.0, k / 0.13))
-        e = QEasingCurve(QEasingCurve.Type.OutBack).valueForProgress(slam)
+        e = QEasingCurve(QEasingCurve.Type.OutCubic).valueForProgress(slam)
         scale = 1.9 - 0.9 * e
         rot = -16.0 + 8.0 * e
         alpha = min(1.0, slam * 1.6) * (1.0 - max(0.0, min(1.0, (k - 0.72) / 0.28)))

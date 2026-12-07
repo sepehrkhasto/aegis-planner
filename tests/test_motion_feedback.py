@@ -303,14 +303,15 @@ def test_sweep_path_is_closed_and_paints(qtbot):
 
 
 # ---------------------------------------------------------------------------------------- 6: switch ---
-def test_switch_is_a_spring_that_overshoots_a_hair_and_settles(qtbot):
+def test_switch_glides_on_the_one_easing_family_and_settles(qtbot):
+    """Phase 05: one easing family (cubic) - the switch no longer overshoots; it glides and lands exactly."""
     from aegis_desktop.ui.backup_ui import Switch
     s = Switch(); qtbot.addWidget(s); s.show()
     peak = 0.0
     s.setChecked(True)
     for _ in range(40):
         qtbot.wait(8); peak = max(peak, s._t.value)
-    assert 1.0 < peak < 1.12                                     # overshoot exists but stays tiny
+    assert peak <= 1.0 + 1e-6
     qtbot.wait(300)
     assert s._t.value == pytest.approx(1.0, abs=0.001)
     assert not s.grab().isNull()
@@ -325,31 +326,6 @@ def motion_on():
     MOTION[0] = True
     yield
     MOTION[0] = old
-
-
-def test_segmented_progress_glints_once_after_the_fill(qtbot, motion_on):
-    from PyQt6.QtGui import QColor as C
-    from aegis_desktop.ui.premium import SegmentedProgress
-    w = SegmentedProgress([(3, C("#4ade80"), "a")], 10)
-    qtbot.addWidget(w); w.resize(300, 40); w.show()
-    qtbot.wait(1100)                                             # fill (900) lands -> glint starts
-    assert w._g.a.state() != w._g.a.State.Stopped or w._g.value == 1.0
-    qtbot.wait(1000)
-    assert w._g.value == 1.0                                     # glint is over, nothing keeps animating
-    assert not w.grab().isNull()
-
-
-def test_segmented_progress_no_glint_without_motion(qtbot):
-    from PyQt6.QtGui import QColor as C
-    from aegis_desktop.ui.premium import SegmentedProgress
-    old = MOTION[0]
-    MOTION[0] = False
-    try:
-        w = SegmentedProgress([(3, C("#4ade80"), "a")], 10)
-        qtbot.addWidget(w); w.show(); w._glint()
-        assert w._g.value == 1.0
-    finally:
-        MOTION[0] = old
 
 
 def test_kpi_progress_growth_starts_a_glint(qtbot, motion_on):

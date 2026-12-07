@@ -92,7 +92,7 @@ _ID_KEYS = ("notes", "tasks", "habits", "goals", "templates", "archive")     # e
 # field -> expected type, per entity: a present-but-wrong-typed value (None from another client, a hand edit) is reset
 # to an empty one so the UI never has to defend against it. Missing optional fields stay missing.
 _COERCE = {"tasks": {"title": str, "notes": str, "tags": list, "subs": list},
-           "notes": {"title": str, "body": str, "html": str},
+           "notes": {"title": str, "body": str, "html": str, "tags": list},
            "habits": {"name": str, "log": dict},
            "goals": {"title": str, "ms": list},
            "archive": {"title": str, "tags": list, "subs": list}}

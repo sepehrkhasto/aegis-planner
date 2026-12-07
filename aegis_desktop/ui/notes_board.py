@@ -21,6 +21,7 @@ from .theme import AL_R
 from .theme import rr as _rad
 from . import icons
 from .theme import PALETTES
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
 
 # name -> (label, accent, light bg, dark tint)
 VARIANTS: dict[str, tuple[str, str, str, str]] = {
@@ -85,6 +86,18 @@ def preview_lines(n: dict, count: int) -> list[str]:
     return out
 
 
+_AGE_BUCKETS = (("today", "امروز"), ("yesterday", "دیروز"), ("week", "هفته‌ی اخیر"), ("month", "ماه اخیر"), ("older", "قدیمی‌تر"))
+
+
+def _age_bucket(iso: str | None) -> str:
+    try:
+        d = dt.datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone().date()
+    except Exception:  # noqa: BLE001
+        return "older"
+    days = (dt.date.today() - d).days
+    return "today" if days <= 0 else "yesterday" if days == 1 else "week" if days <= 7 else "month" if days <= 30 else "older"
+
+
 class NotesBoard(QScrollArea):
     """Scrollable gallery. Signals carry note ids. ``mode`` is "grid" (cards with previews and drawing thumbnails) or "list"."""
     selected = pyqtSignal(str)
@@ -127,7 +140,7 @@ class NotesBoard(QScrollArea):
 class _Canvas(QWidget):
     GAP, PAD, HEAD_H = 14, 6, 38
     GRID_W, GRID_H = 250, 188
-    ROW_H = 68
+    ROW_H = 80
 
     def __init__(self, board: NotesBoard):
         super().__init__()
@@ -143,7 +156,7 @@ class _Canvas(QWidget):
         self._hover: str | None = None
         self._thumbs: dict[tuple, QPixmap | None] = {}
         self._lift = QVariantAnimation(self)
-        self._lift.setDuration(160)
+        self._lift.setDuration(MS_MICRO)
         self._lift.setStartValue(0.0)
         self._lift.setEndValue(1.0)
         self._lift.valueChanged.connect(lambda _v: self.update())
@@ -162,10 +175,18 @@ class _Canvas(QWidget):
         pinned = [n for n in self.notes if n.get("pinned")]
         if pinned:
             out.append(("__pinned", "سنجاق‌شده", pinned))
+        rest = [n for n in self.notes if not n.get("pinned")]
+        if self.mode == "list":                                       # the list pane reads like a notes app: by recency
+            buckets: dict[str, list[dict]] = {}
+            for n in rest:
+                buckets.setdefault(_age_bucket(n.get("updatedAt") or n.get("createdAt")), []).append(n)
+            for key, title in _AGE_BUCKETS:
+                if key in buckets:
+                    out.append(("d:" + key, title, buckets[key]))
+            return out
         folders: dict[str, list[dict]] = {}
-        for n in self.notes:
-            if not n.get("pinned"):
-                folders.setdefault(n.get("folder") or "", []).append(n)
+        for n in rest:
+            folders.setdefault(n.get("folder") or "", []).append(n)
         for f in sorted(folders, key=lambda s: (s == "", s)):
             out.append(("f:" + f, f or "بدون پوشه", folders[f]))
         return out
@@ -180,7 +201,10 @@ class _Canvas(QWidget):
         return self.ROW_H if self.mode == "list" else self.GRID_H
 
     def _gap(self) -> int:
-        return 8 if self.mode == "list" else self.GAP
+        return 2 if self.mode == "list" else self.GAP
+
+    def _head_h(self) -> int:
+        return 34 if self.mode == "list" else self.HEAD_H
 
     def _relayout_height(self) -> None:
         cols = self._cols()
@@ -188,11 +212,11 @@ class _Canvas(QWidget):
         show_heads = self.group
         for key, _t, items in self._sections():
             if show_heads:
-                y += self.HEAD_H + 6
+                y += self._head_h() + 4
             if key not in self.collapsed or not show_heads:
                 rows = (len(items) + cols - 1) // cols
                 y += rows * (self._cell_h() + self._gap())
-            y += 8
+            y += 4 if self.mode == "list" else 8
         self.setMinimumHeight(y + self.PAD)
 
     def resizeEvent(self, e) -> None:  # noqa: N802
@@ -291,10 +315,10 @@ class _Canvas(QWidget):
         for key, title, items in self._sections():
             collapsed = key in self.collapsed and self.group
             if self.group:
-                hr = QRectF(self.PAD, y, W - 2 * self.PAD, self.HEAD_H)
+                hr = QRectF(self.PAD, y, W - 2 * self.PAD, self._head_h())
                 self._heads.append((hr, key))
                 self._header(p, hr, title, len(items), collapsed, pal, f)
-                y += self.HEAD_H + 6
+                y += self._head_h() + 4
             if not collapsed:
                 for i, n in enumerate(items):
                     r_, c_ = divmod(i, cols)
@@ -309,10 +333,12 @@ class _Canvas(QWidget):
                         self._card(p, rect, n, pal, dark)
                 rows = (len(items) + cols - 1) // cols
                 y += rows * (ch + gap)
-            y += 8
+            y += 4 if self.mode == "list" else 8
 
     def _header(self, p: QPainter, hr: QRectF, title: str, count: int, collapsed: bool, pal: dict, f: QFont) -> None:
         from .premium import alpha
+        if self.mode == "list":
+            return self._header_quiet(p, hr, title, count, collapsed, pal, f)
         fb = QFont(f)
         fb.setBold(True)
         p.setFont(fb)
@@ -339,6 +365,28 @@ class _Canvas(QWidget):
         p.drawText(bx, Qt.AlignmentFlag.AlignCenter, cs)
         p.setPen(QPen(alpha(pal["line"], 0.9), 1))                              # a hairline continues to the far edge
         p.drawLine(QPointF(hr.left(), cy), QPointF(bx.left() - 12, cy))
+
+    def _header_quiet(self, p: QPainter, hr: QRectF, title: str, count: int, collapsed: bool, pal: dict, f: QFont) -> None:
+        """A section label in the list pane: small, muted, with the count - no chip, no rule."""
+        fb = QFont(f)
+        fb.setBold(True)
+        fb.setPointSizeF(max(8.0, f.pointSizeF() - 1.0))
+        p.setFont(fb)
+        p.setPen(QColor(pal["muted"]))
+        x = hr.right() - 12
+        tw = p.fontMetrics().horizontalAdvance(title)
+        p.drawText(QRectF(x - tw - 2, hr.top() + 6, tw + 4, hr.height() - 6), AL_R | Qt.AlignmentFlag.AlignVCenter, title)
+        p.setFont(f)
+        p.setPen(QColor(pal["faint"]))
+        p.drawText(QRectF(x - tw - 52, hr.top() + 6, 44, hr.height() - 6), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, fa(count))
+        cx, cy = hr.left() + 14, hr.center().y() + 3                     # chevron at the far end
+        p.setPen(QPen(QColor(pal["faint"]), 1.4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        if collapsed:
+            p.drawLine(QPointF(cx + 2, cy - 4), QPointF(cx - 2, cy))
+            p.drawLine(QPointF(cx - 2, cy), QPointF(cx + 2, cy + 4))
+        else:
+            p.drawLine(QPointF(cx - 4, cy - 2), QPointF(cx, cy + 2))
+            p.drawLine(QPointF(cx, cy + 2), QPointF(cx + 4, cy - 2))
 
     def _palette_for(self, n: dict, pal: dict, dark: bool):
         name = variant_of(n)
@@ -376,7 +424,7 @@ class _Canvas(QWidget):
         fb.setPointSizeF(fb.pointSizeF() + 0.8)
         p.setFont(fb)
         p.setPen(txt)
-        title = n.get("title") or "بدون عنوان"
+        title = display_title(n)
         pin_w = 22 if n.get("pinned") else 0
         tr = QRectF(r.left() + 16 + pin_w, r.top() + 14, r.width() - 36 - pin_w, 26)
         p.drawText(tr, AL_R | Qt.AlignmentFlag.AlignVCenter, p.fontMetrics().elidedText(title, Qt.TextElideMode.ElideRight, int(tr.width())))
@@ -460,66 +508,90 @@ class _Canvas(QWidget):
             p.drawText(pr, Qt.AlignmentFlag.AlignCenter, label)
 
     def _row(self, p: QPainter, rect: QRectF, n: dict, pal: dict, dark: bool) -> None:
+        """A note in the list pane: colour mark, bold title, one muted line of text, then date / folder / small counters.
+        Flat on the page; the open note sits on the panel surface, a hovered one on the hover surface."""
         from .premium import alpha
-        fill, txt, sub, acc = self._palette_for(n, pal, dark)
+        _fill, _txt, _sub, acc = self._palette_for(n, pal, dark)
         hover = n["id"] == self._hover
         sel = n["id"] == self.cur
+        txt, sub = QColor(pal["text"]), QColor(pal["muted"])
+        r = rect.adjusted(2, 0, -2, 0)
         rad = _rad(12)
-        p.setPen(QPen(alpha(acc, 0.9) if sel else (alpha(acc, 0.5) if hover else QColor(pal["line"])), 1.4 if sel else 1.0))
-        p.setBrush(fill)
-        p.drawRoundedRect(rect, rad, rad)
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(acc)
-        p.drawRoundedRect(QRectF(rect.right() - 4, rect.top() + 14, 4, rect.height() - 28), 2, 2)
+        if sel or hover:
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QColor(pal["hover"]) if sel else alpha(pal["hover"], 0.45))
+            p.drawRoundedRect(r.adjusted(0.5, 1, -0.5, -1), rad, rad)
+        if sel:                                                       # the note's own colour, as a small dot beside the title
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(acc)
+            p.drawEllipse(QPointF(r.right() - 9, r.top() + 22), 2.6, 2.6)
+        pad_r, pad_l = 16, 14
+        x1, x0 = r.right() - pad_r, r.left() + pad_l
         fb = QFont(self.font())
         fb.setBold(True)
         p.setFont(fb)
         p.setPen(txt)
-        left_w = 210
-        title = n.get("title") or "بدون عنوان"
-        pin_w = 22 if n.get("pinned") else 0
-        tr = QRectF(rect.left() + left_w, rect.top() + 10, rect.width() - left_w - 28 - pin_w, 24)
+        pin_w = 20 if n.get("pinned") else 0
+        title = display_title(n)
+        tr = QRectF(x0 + pin_w, r.top() + 10, x1 - x0 - pin_w, 22)
         p.drawText(tr, AL_R | Qt.AlignmentFlag.AlignVCenter, p.fontMetrics().elidedText(title, Qt.TextElideMode.ElideRight, int(tr.width())))
-        if n.get("pinned"):
-            p.drawPixmap(int(rect.right() - 44), int(rect.top() + 14), icons.pixmap("pin", acc.name(), 15))
+        if pin_w:
+            p.drawPixmap(int(x0), int(r.top() + 15), icons.pixmap("pin", acc.name(), 13))
         fs = QFont(self.font())
         fs.setPointSizeF(max(8.0, fs.pointSizeF() - 0.6))
         ln = (preview_lines(n, 1) or [""])[0]
-        self._preview_line(p, QRectF(rect.left() + left_w, rect.top() + 36, rect.width() - left_w - 28, 20), ln, fs, txt, sub, acc, pal)
-        sub_r = QRectF(rect.left(), rect.top(), left_w - 16, rect.height())
-        self._footer_row(p, sub_r, n, sub, acc)
+        self._preview_line(p, QRectF(x0, r.top() + 33, x1 - x0, 20), ln, fs, sub, sub, acc, pal)
+        self._footer_row(p, QRectF(x0, r.top() + 54, x1 - x0, 20), n, sub, acc)
+        if not (sel or hover):                                     # a hairline between resting rows
+            p.setPen(QPen(alpha(pal["line"], 0.35), 1))
+            p.drawLine(QPointF(r.left() + 14, r.bottom() - 0.5), QPointF(r.right() - 10, r.bottom() - 0.5))
 
     def _footer_row(self, p: QPainter, r: QRectF, n: dict, sub: QColor, acc: QColor) -> None:
         from .premium import alpha
         f = QFont(self.font())
-        f.setPointSizeF(max(7.5, f.pointSizeF() - 1.2))
+        f.setPointSizeF(max(7.5, f.pointSizeF() - 1.4))
         p.setFont(f)
         fm = p.fontMetrics()
-        y = r.center().y() - 10
-        x = r.right()
+        pal = PALETTES[self.theme]
+        y, x = r.top(), r.right()
+        faint = QColor(pal["faint"]) if "faint" in pal else sub
         date = short_date(n.get("updatedAt") or n.get("createdAt"))
-        w = fm.horizontalAdvance(date) + 4
-        p.setPen(sub)
-        p.drawText(QRectF(x - w, y, w, 20), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, date)
+        w = fm.horizontalAdvance(date)
+        p.setPen(faint)
+        p.drawText(QRectF(x - w - 2, y, w + 4, r.height()), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, date)
         x -= w + 12
-        inks, flows = logic.note_block_counts(n)
-        for icon, cnt in (("pen", inks), ("flow", flows)):
-            if cnt:
-                cs = fa(cnt)
-                cw = fm.horizontalAdvance(cs)
-                p.drawPixmap(int(x - 14), int(y + 3), icons.pixmap(icon, sub.name(), 14))
-                p.drawText(QRectF(x - 14 - cw - 3, y, cw + 2, 20), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, cs)
-                x -= 14 + cw + 14
+        folder = n.get("folder") or ""
+        if folder and x - r.left() > 70:
+            label = fm.elidedText(folder, Qt.TextElideMode.ElideRight, int(min(96, x - r.left() - 40)))
+            lw = fm.horizontalAdvance(label)
+            p.drawPixmap(int(x - 12), int(y + r.height() / 2 - 6), icons.pixmap("folder", faint.name(), 12))
+            p.drawText(QRectF(x - 12 - lw - 5, y, lw + 4, r.height()), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, label)
+            x -= 12 + lw + 16
+        tags = [t for t in n.get("tags") or () if isinstance(t, str)]
+        if tags and x - r.left() > 70:
+            tl = fm.elidedText("#" + tags[0] + (f" +{fa(len(tags) - 1)}" if len(tags) > 1 else ""), Qt.TextElideMode.ElideRight,
+                               int(min(90, x - r.left() - 30)))
+            tw2 = fm.horizontalAdvance(tl)
+            p.setPen(faint)
+            p.drawText(QRectF(x - tw2 - 2, y, tw2 + 4, r.height()), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, tl)
+            x -= tw2 + 14
         done, total = checklist_stats(logic.note_text(n))
-        if total and x - 60 > r.left():
+        inks, flows = logic.note_block_counts(n)
+        left = r.left()
+        if total and x - 44 > left:                                  # a checklist keeps its progress, at the far end of the line
             label = f"{fa(done)}/{fa(total)}"
-            pw = fm.horizontalAdvance(label) + 16
-            pr = QRectF(x - pw, y + 1, pw, 18)
+            pw = fm.horizontalAdvance(label) + 14
+            pr = QRectF(left, y + 2, pw, r.height() - 4)
             p.setPen(Qt.PenStyle.NoPen)
             p.setBrush(alpha(acc, 0.16))
-            p.drawRoundedRect(pr, 9, 9)
+            p.drawRoundedRect(pr, pr.height() / 2, pr.height() / 2)
             p.setPen(acc)
             p.drawText(pr, Qt.AlignmentFlag.AlignCenter, label)
+            left += pw + 8
+        for icon, cnt in (("pen", inks), ("flow", flows)):
+            if cnt and x - 30 > left:
+                p.drawPixmap(int(left), int(y + r.height() / 2 - 6), icons.pixmap(icon, faint.name(), 12))
+                left += 17
 
 
 def icons_color(hexcol: str):
@@ -636,7 +708,7 @@ class AccordionSection(QFrame):
         lay.addWidget(self.head)
         lay.addWidget(self.body)
         self._anim = QPropertyAnimation(self.body, b"maximumHeight", self)
-        self._anim.setDuration(220)
+        self._anim.setDuration(MS_PANEL)
         self._anim.setEasingCurve(QEasingCurve.Type.InOutCubic)
         self._anim.finished.connect(self._done)
         self.head.toggled.connect(self._toggle)
@@ -668,6 +740,22 @@ class AccordionSection(QFrame):
             self.body.hide()
 
 
+def display_title(n: dict) -> str:
+    """The title shown in lists: the note's own, else its first line of text (markdown marks dropped), else «بدون عنوان»."""
+    t = (n.get("title") or "").strip()
+    if t:
+        return t
+    import re
+    from ..core import logic
+    for blk in (logic.note_text(n),):
+        for line in str(blk or "").splitlines():
+            line = re.sub(r"^\s*(?:[#>*\-]+\s*)?(?:\[[ xX]\]\s*)?", "", line)
+            line = re.sub(r"[*_=`]+", "", line).strip()
+            if line:
+                return line[:60]
+    return "بدون عنوان"
+
+
 class PaperFrame(QWidget):
     """The page the note is written on: a quiet rounded surface (hairline, lit top edge, soft shadow) around the editor column.
     ``set_look`` keeps the old signature; the colour passed is only used for a faint tint of the shadow now."""
@@ -695,8 +783,8 @@ class PaperFrame(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
-        p.setBrush(self.fill or QColor(pal["panel"]))
-        p.setPen(QPen(self.edge or QColor(pal["line"]), 1))
+        if self.fill is None or self.fill.alpha() == 0:                # Phase 12: the page is no card - no frame, no fill
+            return
+        p.setBrush(self.fill)                                          # only a note with its own colour gets a quiet tint
+        p.setPen(Qt.PenStyle.NoPen)
         p.drawRoundedRect(r, self.radius, self.radius)
-        p.setPen(QPen(QColor(255, 255, 255, 22), 1))
-        p.drawLine(QPointF(r.left() + self.radius, r.top() + 1), QPointF(r.right() - self.radius, r.top() + 1))

@@ -7,13 +7,15 @@ search glow, which start their timer only while visible/focused.
 """
 from __future__ import annotations
 
+from .tokens import snap_ms  # noqa: E402  (motion language, Phase 05)
+
 import math
 
 from PyQt6.QtCore import (QEasingCurve, QPointF, QRectF, QSize, Qt, QTimer, QVariantAnimation, pyqtSignal)
 from PyQt6.QtGui import (QBrush, QLinearGradient, QPolygonF, QColor, QFont, QPainter, QPainterPath, QPen)
 from PyQt6.QtWidgets import QAbstractButton, QComboBox, QHBoxLayout, QLineEdit, QSizePolicy, QToolTip, QWidget
 
-CURVE_BACK = QEasingCurve(QEasingCurve.Type.OutBack)
+CURVE_BACK = QEasingCurve(QEasingCurve.Type.OutCubic)
 
 from .theme import AL_L, AL_R
 from .theme import rr as _rad
@@ -46,7 +48,7 @@ class _Anim:
     def __init__(self, w: QWidget, value: float = 0.0, ms: int = 250, curve=CURVE_SMOOTH):
         self.w, self.value = w, float(value)
         self.a = QVariantAnimation(w)
-        self.a.setDuration(ms)
+        self.a.setDuration(snap_ms(ms))
         self.a.setEasingCurve(curve)
         self.a.valueChanged.connect(self._tick)
 
@@ -55,9 +57,13 @@ class _Anim:
         self.w.update()
 
     def to(self, target: float, ms: int | None = None) -> None:
+        from .anim import MOTION                      # Reduce motion: every helper-driven change lands at once
+        if not MOTION[0]:
+            self.set(target)
+            return
         self.a.stop()
         if ms is not None:
-            self.a.setDuration(ms)
+            self.a.setDuration(snap_ms(ms))
         self.a.setStartValue(self.value)
         self.a.setEndValue(float(target))
         self.a.start()
@@ -199,12 +205,12 @@ class BounceLoader(QWidget):
 
 
 # ------------------------------------------------------------ color picker ---
-TASK_COLORS = ["#e11d48", "#f472b6", "#fb923c", "#facc15", "#84cc16",
-               "#10b981", "#0ea5e9", "#3b82f6", "#8b5cf6", "#a78bfa"]
+from . import semantic as _sem                 # nine calm hues of equal lightness (slot 0 = "no colour")
+N_COLORS = _sem.SLOTS + 1
 
 
 class ColorSwatches(QWidget):
-    """Ten swatches with dock-style hover magnification. Value = 'c0'..'c9'."""
+    """'None' plus nine calm swatches with dock-style hover magnification. Value = 'c0'..'c9' (c0 = no colour)."""
     changed = pyqtSignal(str)
 
     def __init__(self, value: str = "c0", parent=None):
@@ -218,14 +224,14 @@ class ColorSwatches(QWidget):
 
     @staticmethod
     def keys() -> list[str]:
-        return [f"c{i}" for i in range(len(TASK_COLORS))]
+        return [f"c{i}" for i in range(N_COLORS)]
 
     def set_value(self, v: str) -> None:
         self.value = v if v in self.keys() else "c0"
         self.update()
 
     def _layout(self):
-        n, base, gap = len(TASK_COLORS), 24.0, 6.0
+        n, base, gap = N_COLORS, 24.0, 6.0
         total = n * base + (n - 1) * gap
         x = (self.width() - total) / 2
         out = []
@@ -241,7 +247,7 @@ class ColorSwatches(QWidget):
         self.update()
         i = self._hit(e.position().x())
         if i is not None:
-            QToolTip.showText(e.globalPosition().toPoint(), TASK_COLORS[i].upper(), self)
+            QToolTip.showText(e.globalPosition().toPoint(), "بدون رنگ" if i == 0 else _sem.swatch_hex(f"c{i}"), self)
 
     def leaveEvent(self, e) -> None:  # noqa: N802
         self._mx = -1000
@@ -268,21 +274,27 @@ class ColorSwatches(QWidget):
         for i, (cx, d, s) in enumerate(self._layout()):
             r = QRectF(cx - d / 2, base_y - d - (s - 1) * 4, d, d)
             sel = self.value == f"c{i}"
-            p.setPen(QPen(QColor(_fpal(self)["text"]), 2.2 if sel else 1.2))
-            p.setBrush(QColor(TASK_COLORS[i]))
+            pal = _fpal(self)
+            if i == 0:                                           # "no colour": an empty well with a slash
+                p.setPen(QPen(QColor(pal["text"] if sel else pal["muted"]), 2.0 if sel else 1.2))
+                p.setBrush(Qt.BrushStyle.NoBrush)
+                p.drawRoundedRect(r, _rad(5), _rad(5))
+                p.setPen(QPen(QColor(pal["muted"]), 1.2, cap=Qt.PenCapStyle.RoundCap))
+                p.drawLine(QPointF(r.left() + d * 0.28, r.bottom() - d * 0.28), QPointF(r.right() - d * 0.28, r.top() + d * 0.28))
+                continue
+            fill = QColor(_sem.swatch_hex(f"c{i}"))
+            p.setPen(QPen(QColor(pal["text"]), 2.0) if sel else Qt.PenStyle.NoPen)
+            p.setBrush(fill)
             p.drawRoundedRect(r, _rad(5), _rad(5))
             if sel:
-                p.setPen(QPen(QColor("white"), 2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+                p.setPen(QPen(QColor(pal["bg"]), 2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
                 c = r.center()
                 p.drawLine(QPointF(c.x() - 4, c.y()), QPointF(c.x() - 1, c.y() + 3.5))
                 p.drawLine(QPointF(c.x() - 1, c.y() + 3.5), QPointF(c.x() + 5, c.y() - 3.5))
 
 
 def color_hex(key: str | None) -> str | None:
-    try:
-        return TASK_COLORS[int((key or "")[1:])] if (key or "c0") != "c0" and key else None
-    except (ValueError, IndexError):
-        return None
+    return _sem.swatch_hex(key)
 
 
 # ------------------------------------------------------------- checkboxes ---
@@ -499,9 +511,10 @@ class StarRating(QWidget):
 # ---------------------------------------------------------------- lock btn ---
 # ---------------------------------------------------------- icon tool button ---
 class IconToolButton(QAbstractButton):
-    """Square 3D icon button (bevelled tile: layered shadow, light top edge, inset when pressed). Used for chrome
-    actions (lock, sign-out...), timer controls and the editor tool dock. Keyboard focusable (Tab).
-    variant: soft | muted | accent. A checkable button shows its checked state as the accent variant."""
+    """Square icon button, flat: a rounded tile that appears under the pointer (the surface ladder's hover step), a deeper
+    step while pressed. Used for chrome actions (lock, sign-out...), timer controls, row menus and the editor tool dock.
+    Keyboard focusable (Tab). variant: soft (a faint tile at rest) | ghost (nothing at rest) | muted | accent. A checkable
+    button shows its checked state as the accent variant. (The bevelled 3D tile this used to be belongs to ritual objects.)"""
 
     def __init__(self, icon_name: str, tip: str = "", danger: bool = False, size: int = 38, parent=None,
                  variant: str = "soft"):
@@ -539,7 +552,7 @@ class IconToolButton(QAbstractButton):
 
     def paintEvent(self, _e) -> None:  # noqa: N802
         from . import icons
-        from .tactile import is_dark, paint_bevel, tile_rect, variant_base
+        from .tactile import tile_rect
         from .theme import rr
         pal = _fpal(self)
         p = QPainter(self)
@@ -547,15 +560,26 @@ class IconToolButton(QAbstractButton):
         t = self._h.value
         on = self.isEnabled()
         var = "accent" if (self.isCheckable() and self.isChecked()) else self.variant
-        base, glyph = variant_base(pal, var)
         pressed = self._down and on
         r = tile_rect(QRectF(self.rect()))
-        if pressed:
-            r = r.translated(0, 1)
-        paint_bevel(p, r, min(rr(9), r.height() / 2.2), base, is_dark(pal), pressed, t if on else 0.0)
-        if var != "accent":
-            tone = QColor(pal["danger"] if self.danger else pal["text"])
-            glyph = _mix(glyph, tone, t)
+        rad = min(rr(9), r.height() / 2.2)
+        panel, text, muted = QColor(pal["panel"]), QColor(pal["text"]), QColor(pal["muted"])
+        if var == "accent":
+            fill, glyph = QColor(pal["accent"]), QColor(pal["ink"])
+            if t > 0.01 and on:
+                fill = _mix(fill, QColor(pal["accent2"]), 0.5 * t)
+        else:
+            hv = QColor(pal.get("hover", pal["panel2"]))
+            rest = {"ghost": 0.0, "muted": 0.55}.get(var, 0.35)                  # soft: a faint tile, ghost: none, at rest
+            fill = _mix(panel, hv, 1.0) if rest else QColor(panel)
+            fill.setAlphaF(min(1.0, rest + (1.0 - rest) * t) if on else rest)
+            if pressed:
+                fill = QColor(pal["soft"])
+            glyph = _mix(muted, QColor(pal["danger"]) if self.danger else text, t)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(fill)
+        if fill.alpha() > 2:
+            p.drawRoundedRect(r, rad, rad)
         if not on:
             p.setOpacity(0.4)
         s = max(14, int(min(self.width(), self.height() - 3) * 0.46))
@@ -564,7 +588,7 @@ class IconToolButton(QAbstractButton):
         if self.hasFocus():
             p.setBrush(Qt.BrushStyle.NoBrush)
             p.setPen(QPen(QColor(pal["accent"]), 2))
-            p.drawRoundedRect(r.adjusted(-1, -1, 1, 1), min(rr(9), r.height() / 2.2) + 1, min(rr(9), r.height() / 2.2) + 1)
+            p.drawRoundedRect(r.adjusted(-1, -1, 1, 1), rad + 1, rad + 1)
 
 
 # ---------------------------------------------------------------- hamburger ---
@@ -712,7 +736,7 @@ class StrengthMeter(QWidget):
         self.pw = ""
         self.setMinimumHeight(42 + 22 * self._rows() + 6)             # the checklist runs in two columns: it took half the dialog
         self._score = _Anim(self, 0, 520, QEasingCurve(QEasingCurve.Type.OutCubic))
-        self._glint = _Anim(self, 1.0, 900, QEasingCurve(QEasingCurve.Type.InOutQuad))
+        self._glint = _Anim(self, 1.0, 900, QEasingCurve(QEasingCurve.Type.InOutCubic))
 
     COLS = 2
 
@@ -946,14 +970,17 @@ class Combo(QComboBox):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
-        rad = _rad(8)
+        rad = 10.0
         h = self._hov.value if self.isEnabled() else 0.0
         focus = self.hasFocus() or self._pop is not None
         flt = self.is_filtering() and self.isEnabled()
-        edge = QColor(pal["accent2"]) if focus else _mix(QColor(pal["line"]), QColor(pal["accent2"] if flt else pal["muted"]),
-                                                       0.55 if flt else 0.45 * h)
+        # the form surface (Phase 06.6): a filled well; the edge only appears on hover, focus or an active filter
+        edge = QColor(pal.get("focus", pal["accent2"])) if focus else (
+            _mix(QColor(pal["line"]), QColor(pal["accent2"]), 0.55) if flt else QColor(pal["line"]))
+        if not (focus or flt):
+            edge.setAlphaF(min(1.0, h))
         p.setPen(QPen(edge, 1))
-        p.setBrush(QColor(pal["panel"]))
+        p.setBrush(_mix(QColor(pal.get("field", pal["panel"])), QColor(pal.get("field_hi", pal["panel2"])), max(h, 1.0 if focus else 0.0)))
         p.drawRoundedRect(r, rad, rad)
         ink = QColor(pal["text"] if self.isEnabled() else pal["muted"])
         rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft

@@ -163,7 +163,7 @@ def _cal(win):
 
 def test_calendar_page_has_the_print_button_and_saves_each_mode(win, tmp_path):
     cal = _cal(win)
-    assert cal.print_btn.text() == "پرینت" and not cal.print_btn.icon().isNull()
+    assert cal.print_btn.icon_name == "print" and "Ctrl+P" in cal.print_btn.toolTip()      # an icon button now; the tooltip names it
     for mode in cp.MODES:
         out = cal.print_pdf(mode, str(tmp_path / f"{mode}"))
         assert out.endswith(".pdf") and open(out, "rb").read(5) == b"%PDF-"

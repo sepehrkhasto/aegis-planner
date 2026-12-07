@@ -24,6 +24,7 @@ from PyQt6.QtGui import (QColor, QFont, QFontMetrics, QGuiApplication, QPainter,
 from PyQt6.QtWidgets import QFrame, QGraphicsEffect, QLabel, QPushButton, QStyle, QWidget
 
 from ..core.jalali import fa
+from .tokens import MS_LARGE  # noqa: E402  (motion language, Phase 05)
 from .fx_widgets import _Anim, _fpal
 
 _BACK = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
@@ -52,7 +53,7 @@ def parse_number(text: str):
 class Ticker:
     """Number ticker for a widget that paints ``shown()``: the digits count towards the new value."""
 
-    def __init__(self, widget: QWidget, ms: int = 900):
+    def __init__(self, widget: QWidget, ms: int = MS_LARGE):
         self.w = widget
         self.anim = _Anim(widget, 0.0, ms, _IN_OUT)
         self.parts: tuple[str, float, str, int] | None = None
@@ -514,7 +515,7 @@ def stagger_in(page: QWidget, step_ms: int = 70, dist: int = 46, ms: int = 620) 
     finish_stagger(page)
     if not MOTION[0]:
         return
-    spring = QEasingCurve(QEasingCurve.Type.OutBack)
+    spring = QEasingCurve(QEasingCurve.Type.OutCubic)
     spring.setOvershoot(1.25)
     fade = QEasingCurve(QEasingCurve.Type.OutCubic)
     state: list[dict] = []

@@ -16,6 +16,9 @@ def test_every_page_opens_with_the_same_header(win):
         win.show_page(key)
         QApplication.processEvents()
         pg = win.pages[key]
+        if key == "notes":                                  # Phase 12: the text is the page - no title block, no rule
+            assert not pg.findChildren(system.EngravedRule)
+            continue
         assert pg.findChildren(system.EngravedRule), key
         assert pg.findChild(system.EngravedRule).height() == 9
 

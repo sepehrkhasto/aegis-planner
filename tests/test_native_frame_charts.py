@@ -125,16 +125,22 @@ def test_kpi_sparkline_draws_and_needs_three_points(win):
     assert not t.grab().isNull()                           # a flat series must not divide by zero
 
 
-def test_today_tiles_get_sparks_from_vault(win):
+def test_today_figures_are_quiet_and_count_the_vault(win):
+    """2.12 redesign (docs/design/DESIGN_SYSTEM.md, Phase 03): Today's figures sit on the page - no box, no sparkline
+    (trends belong to Reports) - and the ring carries the day's progress."""
     setup_vault(win)
     v = win.store.vault
+    v["tasks"].clear()
     for i in range(6):
         t = logic.new_task(f"t{i}")
         t["done"], t["doneAt"] = True, (dt.datetime.now() - dt.timedelta(days=i)).isoformat()
         v["tasks"].append(t)
+    v["tasks"].append(logic.new_task("open today", due=__import__("aegis_desktop.core.jalali", fromlist=["x"]).today_jalali()))
     win.changed(); win.show_page("today"); QTest.qWait(400)
     tl = win.pages["today"].tiles
-    assert tl["done"].spark and tl["open"].spark and tl["overdue"].spark is None
+    assert all(tl[k].spark is None for k in tl)
+    assert tl["done"].value == "۱" and tl["open"].value == "۱" and tl["today"].ring and tl["today"].progress == 0.0
+    assert tl["done"].height() == 56 and not tl["done"].grab().isNull()
 
 
 # --------------------------------------------------------------------------------------------- M4 palette ---
