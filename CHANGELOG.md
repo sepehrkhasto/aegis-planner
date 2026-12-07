@@ -1,6 +1,19 @@
+<img src="docs/brand/head-changelog.svg" width="100%" alt="Changelog">
+
 # Changelog
 
 All notable changes. Versions follow `MAJOR.MINOR.PATCH`.
+
+## 3.2.0
+
+The security release; the vault format stays compatible.
+
+- Key derivation is now **Argon2id** (RFC 9106: 64 MiB, 3 passes, 4 lanes), memory-hard, so guessing a password on a GPU or ASIC stays expensive. Requires `cryptography>=44`.
+- Vaults made with PBKDF2-SHA256 still open and are re-wrapped with Argon2id on their first successful unlock: same data key, same data, a new key envelope; backups that share the data key get the same envelope. A failed upgrade never blocks unlocking and is retried next time.
+- New recovery-key envelopes name their KDF (Argon2id); older ones still work.
+- Imported files are checked against Argon2id limits too (19 MiB to 1 GiB memory, 1 to 10 passes, 1 to 16 lanes), so a hostile file cannot exhaust memory.
+- Vault certificate, trust section, help and privacy texts show the real KDF.
+- New GitHub page: generated brand artwork (`tools/readme_art.py`), English and Persian READMEs, fresh screenshots.
 
 ## 3.1.0
 

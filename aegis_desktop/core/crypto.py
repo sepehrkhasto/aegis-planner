@@ -2,13 +2,17 @@
 """Zero-knowledge primitives, byte-compatible with the Aegis web app (crypto.js).
 
 Key hierarchy:
-    master password --PBKDF2-SHA256 (600k)--> KEK  (never stored)
+    master password --Argon2id (64 MiB, t=3, p=4)--> KEK  (never stored)
     random 256-bit DEK, wrapped by KEK with AES-256-GCM (stored)
     vault JSON --AES-256-GCM(DEK)--> ciphertext (stored)
 
-All binary values are base64 strings and AES-GCM output is ``ciphertext||tag``
-exactly like WebCrypto, so a ``securevault1`` bundle produced by either app
-opens in the other.
+Since 3.2 new key envelopes use Argon2id (RFC 9106, memory-hard: a GPU or ASIC gains little over a laptop).
+Envelopes made by earlier versions say ``PBKDF2-SHA256`` and still open; the store re-wraps them with Argon2id
+on the first successful unlock. Only the small key envelope changes: the data key and the ciphertext stay the same.
+
+All binary values are base64 strings and AES-GCM output is ``ciphertext||tag`` exactly like WebCrypto. A
+``securevault1`` bundle whose envelope is PBKDF2 still opens in the Aegis web app (crypto.js); an Argon2id one
+needs an app that knows Argon2id.
 """
 from __future__ import annotations
 
@@ -24,11 +28,30 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
-KDF_NAME = "PBKDF2-SHA256"
-KDF_ITERATIONS = 600_000          # floor: never lower this to make unlock "faster"
-MIN_ACCEPTED_ITERATIONS = 100_000  # refuse bundles weaker than this
+try:                                                       # cryptography >= 44
+    from cryptography.hazmat.primitives.kdf.argon2 import Argon2id as _Argon2id
+except ImportError:                                        # pragma: no cover - old wheel: keep PBKDF2 for new vaults too
+    _Argon2id = None
+
+PBKDF2_NAME = "PBKDF2-SHA256"
+ARGON2_NAME = "Argon2id"
+KDF_ITERATIONS = 600_000          # PBKDF2 floor: never lower this to make unlock "faster"
+MIN_ACCEPTED_ITERATIONS = 100_000  # refuse PBKDF2 bundles weaker than this
 MAX_ACCEPTED_ITERATIONS = 5_000_000  # refuse absurd values from an untrusted file (would freeze the app: DoS)
 PIN_ITERATIONS = 150_000
+
+# Argon2id: RFC 9106 second recommended option (64 MiB, 3 passes, 4 lanes); about 0.15 s on a laptop, ~0.5 s on a slow one.
+ARGON2_MEMORY_KIB = 64 * 1024
+ARGON2_TIME = 3
+ARGON2_LANES = 4
+ARGON2_MIN_MEMORY_KIB = 19 * 1024           # OWASP floor; anything weaker in a file is refused
+ARGON2_MAX_MEMORY_KIB = 1024 * 1024         # 1 GiB: a hostile file must not exhaust memory
+ARGON2_TIME_RANGE = (1, 10)
+ARGON2_LANES_RANGE = (1, 16)
+ARGON2_FIELDS = ("memory", "lanes")         # extra envelope fields an Argon2id envelope carries ("iterations" = passes)
+
+HAS_ARGON2 = _Argon2id is not None
+KDF_NAME = ARGON2_NAME if HAS_ARGON2 else PBKDF2_NAME     # what new envelopes use
 
 
 class WrongPassword(Exception):
@@ -44,8 +67,55 @@ def b64d(text: str) -> bytes:
 
 
 def _derive(secret: bytes, salt: bytes, iterations: int) -> bytes:
+    """PBKDF2-SHA256 (legacy envelopes, PIN)."""
     kdf = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=iterations)
     return kdf.derive(secret)
+
+
+def _argon2(secret: bytes, salt: bytes, memory: int, passes: int, lanes: int) -> bytes:
+    if _Argon2id is None:
+        raise ValueError("Argon2id is not available in this build")
+    return _Argon2id(salt=salt, length=32, iterations=passes, lanes=lanes, memory_cost=memory).derive(secret)
+
+
+def params_ok(d: dict) -> bool:
+    """Are the KDF parameters of an envelope (from a file we did not write) supported and sane?"""
+    try:
+        kdf, it = d.get("kdf"), d.get("iterations")
+        if isinstance(it, bool) or not isinstance(it, int):
+            return False
+        if kdf == PBKDF2_NAME:
+            return MIN_ACCEPTED_ITERATIONS <= it <= MAX_ACCEPTED_ITERATIONS
+        if kdf == ARGON2_NAME:
+            mem, lanes = d.get("memory"), d.get("lanes")
+            if any(isinstance(v, bool) or not isinstance(v, int) for v in (mem, lanes)):
+                return False
+            return (HAS_ARGON2 and ARGON2_MIN_MEMORY_KIB <= mem <= ARGON2_MAX_MEMORY_KIB
+                    and ARGON2_TIME_RANGE[0] <= it <= ARGON2_TIME_RANGE[1]
+                    and ARGON2_LANES_RANGE[0] <= lanes <= ARGON2_LANES_RANGE[1] and mem >= 8 * lanes
+                    and mem * it >= 2 * ARGON2_MIN_MEMORY_KIB)            # OWASP: 19 MiB needs 2 passes, 46 MiB one
+    except (AttributeError, TypeError):
+        return False
+    return False
+
+
+def describe(d: dict) -> str:
+    """Human-readable KDF line for an envelope (certificate, trust page)."""
+    if d.get("kdf") == ARGON2_NAME:
+        return f"Argon2id · {int(d.get('memory') or 0) // 1024} MiB · t={d.get('iterations')} · p={d.get('lanes')}"
+    return f"PBKDF2-SHA256 · {int(d.get('iterations') or KDF_ITERATIONS):,}"
+
+
+def _kek_for(secret: bytes, salt: bytes, d: dict) -> bytes:
+    if d.get("kdf") == ARGON2_NAME:
+        return _argon2(secret, salt, int(d["memory"]), int(d["iterations"]), int(d["lanes"]))
+    return _derive(secret, salt, int(d["iterations"]))
+
+
+def _new_params() -> dict:
+    if HAS_ARGON2:
+        return {"kdf": ARGON2_NAME, "iterations": ARGON2_TIME, "memory": ARGON2_MEMORY_KIB, "lanes": ARGON2_LANES}
+    return {"kdf": PBKDF2_NAME, "iterations": KDF_ITERATIONS}
 
 
 def _encrypt(key: bytes, plaintext: bytes) -> tuple[str, str]:
@@ -69,25 +139,45 @@ class KeyMeta:
     salt: str
     wrappedKey: str
     wrappedKeyIv: str
+    memory: int = 0                 # Argon2id only: memory cost in KiB
+    lanes: int = 0                  # Argon2id only: parallelism
 
     def to_dict(self) -> dict:
-        return {
+        d = {
             "kdf": self.kdf, "iterations": self.iterations, "salt": self.salt,
             "wrappedKey": self.wrappedKey, "wrappedKeyIv": self.wrappedKeyIv,
         }
+        if self.kdf == ARGON2_NAME:
+            d["memory"], d["lanes"] = self.memory, self.lanes
+        return d
 
     @staticmethod
     def from_dict(d: dict) -> "KeyMeta":
-        return KeyMeta(d["kdf"], int(d["iterations"]), d["salt"], d["wrappedKey"], d["wrappedKeyIv"])
+        return KeyMeta(d["kdf"], int(d["iterations"]), d["salt"], d["wrappedKey"], d["wrappedKeyIv"],
+                       int(d.get("memory") or 0), int(d.get("lanes") or 0))
+
+    @property
+    def legacy(self) -> bool:
+        """An envelope an older version made (PBKDF2) that should be re-wrapped with Argon2id."""
+        return HAS_ARGON2 and self.kdf != ARGON2_NAME
 
 
-def create_key_material(password: str, iterations: int = KDF_ITERATIONS) -> tuple[KeyMeta, bytes]:
-    """New vault: returns (meta, dek)."""
+def _wrap(dek: bytes, password: str) -> KeyMeta:
     salt = os.urandom(16)
-    kek = _derive(password.encode("utf-8"), salt, iterations)
-    dek = os.urandom(32)
+    p = _new_params()
+    kek = _kek_for(password.encode("utf-8"), salt, p)
     iv, ct = _encrypt(kek, dek)
-    return KeyMeta(KDF_NAME, iterations, b64e(salt), ct, iv), dek
+    return KeyMeta(p["kdf"], p["iterations"], b64e(salt), ct, iv, p.get("memory", 0), p.get("lanes", 0))
+
+
+def create_key_material(password: str, iterations: int | None = None) -> tuple[KeyMeta, bytes]:
+    """New vault: returns (meta, dek). ``iterations`` forces a legacy PBKDF2 envelope (tests, compatibility)."""
+    dek = os.urandom(32)
+    if iterations is not None:
+        salt = os.urandom(16)
+        iv, ct = _encrypt(_derive(password.encode("utf-8"), salt, iterations), dek)
+        return KeyMeta(PBKDF2_NAME, iterations, b64e(salt), ct, iv), dek
+    return _wrap(dek, password), dek
 
 
 _TO_FA = str.maketrans({"\u064A": "\u06CC", "\u0649": "\u06CC", "\u0643": "\u06A9"})   # Arabic yeh/kaf -> Persian
@@ -106,20 +196,26 @@ def password_variants(password: str) -> list[str]:
     return out
 
 
-def unlock(password: str, meta: KeyMeta) -> bytes:
-    """Return the DEK. Raises WrongPassword. Tries the keyboard variants of the password (see password_variants)."""
-    if meta.kdf != KDF_NAME:
+def unlock_ex(password: str, meta: KeyMeta) -> tuple[bytes, str]:
+    """Return (DEK, the exact password variant that opened it). Raises WrongPassword."""
+    d = meta.to_dict()
+    if meta.kdf not in (PBKDF2_NAME, ARGON2_NAME):
         raise ValueError("unsupported KDF")
-    if not MIN_ACCEPTED_ITERATIONS <= meta.iterations <= MAX_ACCEPTED_ITERATIONS:
-        raise ValueError("KDF iteration count out of range; refusing to open")
+    if not params_ok(d):
+        raise ValueError("KDF parameters out of range; refusing to open")
     salt = b64d(meta.salt)
     for pw in password_variants(password):
-        kek = _derive(pw.encode("utf-8"), salt, meta.iterations)
+        kek = _kek_for(pw.encode("utf-8"), salt, d)
         try:
-            return _decrypt(kek, meta.wrappedKeyIv, meta.wrappedKey)
+            return _decrypt(kek, meta.wrappedKeyIv, meta.wrappedKey), pw
         except WrongPassword:
             continue
     raise WrongPassword()
+
+
+def unlock(password: str, meta: KeyMeta) -> bytes:
+    """Return the DEK. Raises WrongPassword. Tries the keyboard variants of the password (see password_variants)."""
+    return unlock_ex(password, meta)[0]
 
 
 def rotate(new_password: str) -> tuple[KeyMeta, bytes]:
@@ -129,11 +225,8 @@ def rotate(new_password: str) -> tuple[KeyMeta, bytes]:
 
 
 def rewrap(dek: bytes, new_password: str) -> KeyMeta:
-    """Change master password: only the DEK is re-wrapped, vault stays valid."""
-    salt = os.urandom(16)
-    kek = _derive(new_password.encode("utf-8"), salt, KDF_ITERATIONS)
-    iv, ct = _encrypt(kek, dek)
-    return KeyMeta(KDF_NAME, KDF_ITERATIONS, b64e(salt), ct, iv)
+    """Only the DEK is re-wrapped (new password, or a legacy envelope upgraded to Argon2id); the vault stays valid."""
+    return _wrap(dek, new_password)
 
 
 def serialize_vault(obj: dict) -> bytes:
@@ -203,10 +296,24 @@ def new_recovery_key() -> str:
 
 
 def wrap_with_recovery(dek: bytes, recovery_key: str) -> dict:
+    """The recovery envelope. Since 3.2 it names its KDF; one without ``kdf`` is a legacy PBKDF2 (600k) envelope."""
     salt = os.urandom(16)
-    kek = _derive(_from_base32(recovery_key), salt, KDF_ITERATIONS)
+    p = _new_params()
+    kek = _kek_for(_from_base32(recovery_key), salt, p)
     iv, ct = _encrypt(kek, dek)
-    return {"salt": b64e(salt), "wrappedKey": ct, "wrappedKeyIv": iv}
+    rec = {"salt": b64e(salt), "wrappedKey": ct, "wrappedKeyIv": iv}
+    if p["kdf"] == ARGON2_NAME:
+        rec.update(p)
+    return rec
+
+
+def _recovery_params(rec: dict) -> dict:
+    if "kdf" not in rec:
+        return {"kdf": PBKDF2_NAME, "iterations": KDF_ITERATIONS}
+    p = {k: rec.get(k) for k in ("kdf", "iterations", *ARGON2_FIELDS)}
+    if not params_ok(p):
+        raise WrongPassword()
+    return p
 
 
 def _recovery_candidates(recovery_key: str) -> list[str]:
@@ -221,10 +328,11 @@ def unwrap_with_recovery_ex(recovery_key: str, rec: dict) -> tuple[bytes, str]:
     """Like unwrap_with_recovery, also returning the exact key text that worked (typed with or without "AEGIS-")."""
     try:
         salt, iv, wk = b64d(rec["salt"]), rec["wrappedKeyIv"], rec["wrappedKey"]
-    except (KeyError, TypeError, ValueError) as exc:
+        p = _recovery_params(rec)
+    except (KeyError, TypeError, ValueError, AttributeError) as exc:
         raise WrongPassword() from exc
     for cand in _recovery_candidates(recovery_key):
-        kek = _derive(_from_base32(cand), salt, KDF_ITERATIONS)
+        kek = _kek_for(_from_base32(cand), salt, p)
         try:
             return _decrypt(kek, iv, wk), cand
         except WrongPassword:

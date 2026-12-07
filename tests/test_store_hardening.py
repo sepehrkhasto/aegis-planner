@@ -48,7 +48,20 @@ def test_tampered_ciphertext_is_detected(st):
 @pytest.mark.parametrize("iters", [1, 99_999, 50_000_000])
 def test_hostile_kdf_parameters_are_refused(st, iters):
     st.lock()
-    raw = json.loads(st.path.read_text(encoding="utf-8")); raw["iterations"] = iters
+    raw = json.loads(st.path.read_text(encoding="utf-8"))
+    raw.update({"kdf": "PBKDF2-SHA256", "iterations": iters}); raw.pop("memory", None); raw.pop("lanes", None)
+    st.path.write_text(json.dumps(raw), encoding="utf-8")
+    with pytest.raises((VaultError, ValueError)):
+        _reopen(st).unlock(PW)
+
+
+@pytest.mark.parametrize("bad", [{"memory": 1024}, {"memory": 8 * 1024 * 1024}, {"lanes": 0}, {"lanes": 99},
+                                 {"iterations": 0}, {"iterations": 99}, {"memory": 19 * 1024, "iterations": 1}])
+def test_hostile_argon2_parameters_are_refused(st, bad):
+    st.lock()
+    raw = json.loads(st.path.read_text(encoding="utf-8"))
+    assert raw["kdf"] == "Argon2id"
+    raw.update(bad)
     st.path.write_text(json.dumps(raw), encoding="utf-8")
     with pytest.raises((VaultError, ValueError)):
         _reopen(st).unlock(PW)

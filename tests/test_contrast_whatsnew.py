@@ -56,7 +56,7 @@ def test_card_sheen_paints_on_dark_and_light(win):
 
 
 def test_version_and_whatsnew(win):
-    assert __version__ == "3.1.0" and notes_for(__version__) and len(CHANGES[__version__]) >= 2
+    assert __version__ == "3.2.0" and notes_for(__version__) and len(CHANGES[__version__]) >= 2
     setup_vault(win)
     d = WhatsNew(win)
     assert not d.grab().isNull()

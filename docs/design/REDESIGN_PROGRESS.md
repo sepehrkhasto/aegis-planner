@@ -499,3 +499,12 @@ Known and left: line height 1.9 and per-paragraph alignment need a rich-text edi
 ## Phase 18 · final polish and version 3.1.0 (2026-12-07)
 - Version 3.1.0 (code, installer, version resource, READMEs, publishing guide, What's-new card, changelog). Full suite: 1085 passed, 2 skipped.
 - Not done on purpose: audit's gold accent; calendar single control bar (controls unchanged).
+
+## Phase 19 · Argon2id and the GitHub page (version 3.2.0, 2026-12-07)
+- **Argon2id** (RFC 9106: 64 MiB, t=3, p=4) for every new key envelope (vault, recovery key). PBKDF2 envelopes still open and are
+  re-wrapped on the first successful unlock (same data key; backups that share it get the same envelope; a failed upgrade never blocks
+  unlocking). `crypto.params_ok` bounds untrusted files (19 MiB to 1 GiB, t 1 to 10, p 1 to 16). `cryptography>=44`.
+  Tests: `tests/test_argon2_kdf.py` (19 cases: upgrade, failure, keyboard variants, recovery, hostile params, export/import).
+- **GitHub page**: `tools/readme_art.py` draws the artwork from the app's brand (hero dark/light with the animated colour grid and
+  turning hue ring, feature cards EN/FA, security flow EN/FA, divider, slim headers, showcase, social preview); words are vector paths
+  (Persian shaped by Qt). New README.md / README.fa.md, fresh screenshots (`docs/screenshots`). Tests: `tests/test_readme_brand.py`.

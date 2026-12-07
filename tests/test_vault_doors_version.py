@@ -136,10 +136,10 @@ def test_new_sounds_are_valid_and_signature_pair_mirrors(qapp):
 
 
 def test_version_is_consistent_and_release_notes_exist():
-    assert __version__ == "3.1.0" and notes_for("3.1.0") and notes_for("3.0.0") and notes_for("2.5.0") and notes_for("2.4.0") and notes_for("2.3.1") and notes_for("2.3.0") and notes_for("2.0.0") and notes_for("1.5.1") and notes_for("1.5.0") and notes_for("1.4.1") and notes_for("1.4.0") and len(CHANGES["2.0.0"]) >= 3 and notes_for("1.3.0") and notes_for("1.2.0")
+    assert __version__ == "3.2.0" and notes_for("3.2.0") and notes_for("3.1.0") and notes_for("3.0.0") and notes_for("2.5.0") and notes_for("2.4.0") and notes_for("2.3.1") and notes_for("2.3.0") and notes_for("2.0.0") and notes_for("1.5.1") and notes_for("1.5.0") and notes_for("1.4.1") and notes_for("1.4.0") and len(CHANGES["2.0.0"]) >= 3 and notes_for("1.3.0") and notes_for("1.2.0")
     vi = (ROOT / "packaging" / "version_info.txt").read_text(encoding="utf-8")
     iss = (ROOT / "packaging" / "installer.iss").read_text(encoding="utf-8")
-    assert "3, 1, 0, 0" in vi and "3.1.0.0" in vi and '#define AppVersion "3.1.0"' in iss and "1.1.0" not in iss
+    assert "3, 2, 0, 0" in vi and "3.2.0.0" in vi and '#define AppVersion "3.2.0"' in iss and "1.1.0" not in iss
     assert ".aegis" in iss and "DefaultIcon" in iss and "[Registry]" in iss
     for n in ("wiz_164", "wiz_246", "wiz_328", "small_55", "small_83", "small_110"):
         assert (ROOT / "packaging" / "installer_assets" / f"{n}.bmp").stat().st_size > 1000
@@ -147,4 +147,4 @@ def test_version_is_consistent_and_release_notes_exist():
 
 def test_readme_documents_the_brand():
     r = (ROOT / "docs" / "DESIGN.md").read_text(encoding="utf-8")
-    assert "Brand guide" in r and "apex" in r and "Inter" in r and "3.1.0" in r and "Gilt" not in r
+    assert "Brand guide" in r and "apex" in r and "Inter" in r and "3.2.0" in r and "Gilt" not in r

@@ -241,7 +241,7 @@ def test_help_content_is_complete():
     assert len({q for _c, q, _a in FAQ}) == len(FAQ)
     assert all(c and q and a for c, q, a in FAQ)
     text = " ".join(h + b for h, b in PRIVACY)
-    for must in ("AES", "PBKDF2", "آفلاین", "کلید بازیابی", "aegis.log"):
+    for must in ("AES", "Argon2id", "آفلاین", "کلید بازیابی", "aegis.log"):
         assert must in text, must
 
 

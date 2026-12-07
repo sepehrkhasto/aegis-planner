@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Setup / unlock screen. PBKDF2 runs on a worker thread so the window never freezes."""
+"""Setup / unlock screen. Key derivation (Argon2id) runs on a worker thread so the window never freezes."""
 from __future__ import annotations
 
 import time

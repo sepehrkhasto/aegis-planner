@@ -1,8 +1,8 @@
 # UTF-8
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(3, 1, 0, 0),
-    prodvers=(3, 1, 0, 0),
+    filevers=(3, 2, 0, 0),
+    prodvers=(3, 2, 0, 0),
     mask=0x3f,
     flags=0x0,
     OS=0x40004,
@@ -16,12 +16,12 @@ VSVersionInfo(
         '040904B0',
         [StringStruct('CompanyName', 'Aegis Planner'),
          StringStruct('FileDescription', 'Aegis Planner - encrypted offline planner'),
-         StringStruct('FileVersion', '3.1.0.0'),
+         StringStruct('FileVersion', '3.2.0.0'),
          StringStruct('InternalName', 'AegisPlanner'),
          StringStruct('LegalCopyright', 'Copyright (c) Aegis Planner'),
          StringStruct('OriginalFilename', 'AegisPlanner.exe'),
          StringStruct('ProductName', 'Aegis Planner'),
-         StringStruct('ProductVersion', '3.1.0.0')])
+         StringStruct('ProductVersion', '3.2.0.0')])
     ]),
     VarFileInfo([VarStruct('Translation', [1033, 1200])])
   ]

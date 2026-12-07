@@ -1,4 +1,4 @@
-# Aegis Planner 3.1.0 — final report of the redesign
+# Aegis Planner 3.2.0 — final report of the redesign
 
 Written against the Master Directive (section 16). Test numbers below are from real runs; nothing is estimated.
 
@@ -44,7 +44,7 @@ which passes unchanged except where a test asserted the old look.
 ## Tests executed (actual results)
 
 - Full suite, last complete run before the final edits: 1058 passed, 2 skipped (Phase 07).
-- Full suite for 3.1.0: see the line at the bottom of this file.
+- Full suite for 3.2.0: see the line at the bottom of this file.
 - `tools/memcheck.py`: PASS, +13 MB over 300 page switches, widget count 1125 → 1125.
 - `tools/bench.py`: search typing at 20 000 tasks max 20 ms per key; 400 page switches + 4 theme switches: no growth.
 - Screens rendered with `tools/design_shots.py`: 12 pages x 6 themes at 1280x800; Noir and Porcelain at 1100x700 and 1920x1080.
@@ -58,4 +58,4 @@ which passes unchanged except where a test asserted the old look.
 - At 1920 px wide the reading-column pages keep their max width, so they leave open space by design.
 - The installer is still unsigned (SmartScreen warning).
 
-**Full suite for 3.1.0: 1085 passed, 2 skipped (7 min 9 s), run after the last code change.**
+**Full suite for 3.2.0: 1114 passed, 2 skipped (7 min 5 s), run after the last code change.**

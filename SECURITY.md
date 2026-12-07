@@ -1,3 +1,5 @@
+<img src="docs/brand/head-security.svg" width="100%" alt="Security">
+
 # Security Policy
 
 ## Supported versions
@@ -20,7 +22,7 @@ Please never attach a real vault, password or recovery key to a report. A synthe
 
 ## Design
 
-- Key derivation: PBKDF2‑HMAC‑SHA256, 600,000 iterations, 16‑byte random salt. Imported files whose iteration count is outside the allowed range are rejected.
+- Key derivation: Argon2id (RFC 9106: 64 MiB memory, 3 passes, 4 lanes), 16‑byte random salt. Vaults made before 3.2 use PBKDF2‑HMAC‑SHA256 (600,000 iterations) and are re‑wrapped with Argon2id on their first successful unlock; only the key envelope changes. Imported files whose KDF parameters are outside the allowed range (Argon2id below 19 MiB or above 1 GiB, PBKDF2 below 100,000 iterations) are rejected.
 - Data key: a random 256‑bit key encrypts the vault with AES‑256‑GCM and a fresh 12‑byte random nonce for each save. The master password (and optionally a recovery key) wraps this key.
 - Changing the password rotates the data key and re‑encrypts the vault and the backups.
 - Files are written atomically (temporary file, `fsync`, rename).

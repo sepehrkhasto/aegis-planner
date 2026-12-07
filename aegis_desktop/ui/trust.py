@@ -177,6 +177,12 @@ class TrustDemo(QWidget):
                 disk = f"فایل ولت: {st.path.name} · {fa(kb)} کیلوبایت. "
         except OSError:
             pass
+        kdf = "Argon2id، ۶۴ مگابایت حافظه، ۳ دور" if crypto.HAS_ARGON2 else f"{crypto.KDF_NAME}، {fa(f'{crypto.KDF_ITERATIONS:,}')} دور"
+        try:
+            if st is not None and st.path.is_file() and st._load_raw().get("kdf") != crypto.KDF_NAME:
+                kdf += "؛ این ولت با اولین باز شدن به آن ارتقا می‌یابد"
+        except Exception:                                  # noqa: BLE001 - a fact line must never break the page
+            pass
         self.facts.setText(
-            f"{disk}کلید از رمز تو ساخته می‌شود ({crypto.KDF_NAME}، {fa(f'{crypto.KDF_ITERATIONS:,}')} دور) و هرگز ذخیره نمی‌شود. "
+            f"{disk}کلید از رمز تو با {kdf} ساخته می‌شود و هرگز ذخیره نمی‌شود. "
             "هر ذخیره یک nonce تازه دارد؛ اگر حتی یک بایت فایل تغییر کند، باز نمی‌شود. همه‌چیز فقط روی همین کامپیوتر است و هیچ اتصال اینترنتی لازم نیست.")

@@ -1,3 +1,5 @@
+<img src="docs/brand/head-contributing.svg" width="100%" alt="Contributing">
+
 # Contributing
 
 Thank you for helping! Bug reports, ideas, translations, documentation and code are all welcome.
@@ -27,7 +29,7 @@ set QT_QPA_PLATFORM=offscreen      # Linux/macOS: export QT_QPA_PLATFORM=offscre
 python -m pytest tests -q
 ```
 
-Each GUI test creates a real vault (600,000 PBKDF2 rounds), so the whole suite takes several minutes. Run a single file while developing, e.g. `python -m pytest tests/test_updates.py -q`. Every behaviour change or bug fix needs a test; a bug fix needs a test that fails without the fix.
+Each GUI test creates a real vault (Argon2id, 64 MiB), so the whole suite takes several minutes. Run a single file while developing, e.g. `python -m pytest tests/test_updates.py -q`. Every behaviour change or bug fix needs a test; a bug fix needs a test that fails without the fix.
 
 ## Code conventions
 

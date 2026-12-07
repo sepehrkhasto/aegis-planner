@@ -1,6 +1,6 @@
 # Design notes
 
-Version 3.1.0. The visual language lives in `aegis_desktop/ui/`. The full specification is
+Version 3.2.0. The visual language lives in `aegis_desktop/ui/`. The full specification is
 [`docs/design/DESIGN_SYSTEM.md`](design/DESIGN_SYSTEM.md); the history of the redesign is
 [`docs/design/REDESIGN_PROGRESS.md`](design/REDESIGN_PROGRESS.md). This page is the short version.
 
@@ -27,3 +27,7 @@ Version 3.1.0. The visual language lives in `aegis_desktop/ui/`. The full specif
 - `tools/design_shots.py` — every page in the chosen themes and sizes from a throw-away vault.
 - `tools/memcheck.py`, `tools/bench.py` — memory and speed.
 - `tools/windows_qa.py` — renders every page at 100/125/150/200 % scaling on real Windows (`qa_windows.bat`).
+
+## GitHub artwork
+
+The README artwork in `docs/brand/` is generated from this brand by `python tools/readme_art.py` (hero, feature cards, security flow, headers, showcase, social preview). Regenerate it after a brand change; never edit the SVGs by hand.
