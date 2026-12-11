@@ -1,207 +1,110 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/hero-v2-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/brand/hero-v2-light.svg">
-  <img alt="Aegis Planner: an encrypted, offline, Persian-first planner" src="docs/brand/hero-v2-dark.svg" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.webp">
+  <img src="docs/readme/hero-light.webp" width="100%" alt="Aegis Planner for Windows. Your days are private; the planner should be too. The Today screen of the app, in Persian, with the day's timeline, habits and tasks.">
 </picture>
 
 <br>
+<br>
 
-<a href="https://github.com/sepehrkhasto/aegis-planner/releases/latest"><img alt="Download" src="https://img.shields.io/badge/download-v3.2.0-c48cff?style=for-the-badge&labelColor=0b0b10"></a>
-<img alt="AES-256-GCM" src="https://img.shields.io/badge/cipher-AES--256--GCM-00ca85?style=for-the-badge&labelColor=0b0b10">
-<img alt="Argon2id" src="https://img.shields.io/badge/kdf-Argon2id-7da3ff?style=for-the-badge&labelColor=0b0b10">
-<a href="https://github.com/sepehrkhasto/aegis-planner/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/sepehrkhasto/aegis-planner/tests.yml?branch=main&style=for-the-badge&labelColor=0b0b10&label=tests&color=00c9cf"></a>
-<a href="LICENSE"><img alt="GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0-fa8927?style=for-the-badge&labelColor=0b0b10"></a>
+**An offline, encrypted planner for Windows, built for Persian.**<br>Tasks, calendar, notes, habits and goals live in one encrypted file on your own computer.<br>No account, no server, no telemetry.
 
-**[Download](https://github.com/sepehrkhasto/aegis-planner/releases/latest)** &nbsp;·&nbsp; **[فارسی](README.fa.md)** &nbsp;·&nbsp; [Security](SECURITY.md) &nbsp;·&nbsp; [Changelog](CHANGELOG.md) &nbsp;·&nbsp; [Build from source](docs/BUILD.md)
+<br>
 
-</div>
+[**Download**](https://github.com/sepehrkhasto/aegis-planner/releases/latest) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [Build from source](docs/BUILD.md) · [فارسی](README.fa.md)
 
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/divider-v2-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/brand/divider-v2-light.svg">
-  <img src="docs/brand/divider-v2-dark.svg" width="100%" alt="">
-</picture>
-</p>
+<br>
 
-### Your days are private. The planner should be too.
-
-Aegis Planner is a desktop planner for Windows that keeps tasks, calendar, notes, habits and goals in **one encrypted file on your own computer**. There is no account, no server and no telemetry. Without your master password the file is noise, to anyone, including the app itself.
-
-It is built for Persian from the first pixel: right-to-left layout, a real Jalali calendar with Saturday-first weeks, Persian digits, and quick add that understands «فردا ساعت ۱۰ جلسه».
-
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/divider-v2-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/brand/divider-v2-light.svg">
-  <img src="docs/brand/divider-v2-dark.svg" width="100%" alt="">
-</picture>
-</p>
-
-<div align="center">
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/sec-inside-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/brand/sec-inside-light.svg">
-  <img src="docs/brand/sec-inside-dark.svg" width="100%" alt="What's inside">
-</picture>
+[![Release](https://img.shields.io/github/v/release/sepehrkhasto/aegis-planner?label=release&color=3A58C3)](https://github.com/sepehrkhasto/aegis-planner/releases/latest)
+[![Tests](https://github.com/sepehrkhasto/aegis-planner/actions/workflows/tests.yml/badge.svg)](https://github.com/sepehrkhasto/aegis-planner/actions/workflows/tests.yml)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-62646E)](LICENSE)
 
 </div>
 
-<p align="center"><img src="docs/brand/features-en.svg" width="100%" alt="Today, tasks, Jalali calendar, kanban, rich notes, habits and goals, focus room, reports"></p>
+## Overview
+
+Aegis Planner keeps your whole planner (tasks, a Jalali calendar, notes, kanban, habits, goals, a focus timer and reports) in a single file, `vault.aegis`, encrypted with AES-256-GCM under a key derived from your master password with Argon2id. Without that password the file is noise to anyone, the app included. Nothing is sent anywhere unless you turn on a daily version check.
+
+It is built for Persian from the first pixel: a right-to-left layout, a real Jalali calendar with Saturday-first weeks, Persian digits, and a quick-add field that understands «فردا ساعت ۱۰ جلسه». Five themes, a command palette and keyboard-first flows make it a daily tool rather than a vault you visit.
+
+| Layer | What it uses |
+| --- | --- |
+| **Cryptography** | Argon2id (RFC 9106: 64 MiB, 3 passes, 4 lanes), AES-256-GCM, a random 256-bit data key |
+| **Storage** | One vault file written atomically, plus automatic encrypted backups you can verify and restore |
+| **Interface** | Python and PyQt6, Inter and Vazirmatn, right-to-left throughout |
+| **Delivery** | Installers built by GitHub Actions from tagged source, with published SHA-256 checksums |
+
+## Screens
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/screens-dark.webp">
+  <img src="docs/readme/screens-light.webp" width="100%" alt="Six screens of Aegis Planner in Persian: tasks grouped by due date, the Jalali month calendar, a note open in the three-pane editor, habits with streak rings, goals on a roadmap, and the kanban board.">
+</picture>
 
 <details>
-<summary><b>The full feature list</b></summary>
+<summary><b>Everything the app does</b></summary>
 <br>
 
-- **Tasks**: categories, priorities, tags, subtasks, start/end times, multi-day ranges, daily and weekly repeats, links to goals, undo (`Ctrl+Z`), trash with 30-day retention.
-- **Calendar**: Jalali month, week, day, agenda and year views; draw, move and resize tasks with the mouse; mini-month; print to PDF.
-- **Notes**: three-pane workspace, folders and tags, pinning, a rich editor (1.9 line height, every paragraph keeps its own direction, checklists, highlights, slash menu, writing mode), Markdown and PDF export.
-- **Kanban** with a work-in-progress limit, **Habits** with streaks and heat-maps, **Goals** with milestones and a roadmap, **Focus** (Pomodoro), **Reports** with many charts and a PDF that holds no task text.
-- **Quick add** from anywhere in Windows (`Ctrl+Alt+Space`, optional) and the command palette (`Ctrl+K`).
-- **Reminders**, auto-lock, automatic encrypted backups you can browse, verify and restore.
-- **Import and export**: the encrypted `.aegis` vault, Markdown notes, iCalendar (`.ics`).
-- **Five themes**: Noir, Midnight, Porcelain, Ivory, Navy Snow. Reduce motion is respected everywhere.
+- **Tasks.** Categories, priorities, tags, subtasks, start and end times, multi-day ranges, daily and weekly repeats, links to goals, undo (<kbd>Ctrl</kbd> <kbd>Z</kbd>), and a trash that keeps items for 30 days.
+- **Calendar.** Jalali month, week, day, agenda and year views; draw, move and resize tasks with the mouse; a mini month; print to PDF.
+- **Notes.** A three-pane workspace with folders, tags and pinning, and a rich editor: every paragraph keeps its own direction, with checklists, highlights, a slash menu and a writing mode. Markdown and PDF export.
+- **Kanban** with a work-in-progress limit, **Habits** with streaks and heat maps, **Goals** with milestones and a roadmap, **Focus** with a full-screen Pomodoro room, and **Reports** with charts for every part of the week and a PDF that holds no task text.
+- **Quick add** from anywhere in Windows (<kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Space</kbd>, optional) and a command palette (<kbd>Ctrl</kbd> <kbd>K</kbd>).
+- **Reminders**, auto-lock, and automatic encrypted backups you can browse, verify and restore.
+- **Import and export.** The encrypted `.aegis` vault, Markdown notes and iCalendar (`.ics`).
+- **Five themes**: Noir, Midnight, Porcelain, Ivory and Navy Snow. Reduced motion is respected everywhere.
 
 </details>
 
-<div align="center">
+## Security
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/sec-gallery-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/brand/sec-gallery-light.svg">
-  <img src="docs/brand/sec-gallery-dark.svg" width="100%" alt="Gallery">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/vault-dark.svg">
+  <img src="docs/readme/vault-light.svg" width="100%" alt="How the vault is built. In memory, the master password and the optional recovery key each derive a key-encryption key with Argon2id; either one unwraps a random 256-bit data key, which encrypts the vault with AES-256-GCM. On disk, vault.aegis holds the KDF parameters and salts, both wrapped copies of the data key and the ciphertext; backups are encrypted copies.">
 </picture>
 
-</div>
+| Aspect | How it works |
+| --- | --- |
+| **Key derivation** | Argon2id, RFC 9106 (64 MiB of memory, 3 passes, 4 lanes) with a random 16-byte salt. Memory-hard, so a GPU or ASIC gains little over a laptop |
+| **Encryption** | AES-256-GCM, authenticated. A random 256-bit data key encrypts the vault; the password only wraps that key |
+| **Recovery key** | Optional, in the form `AEGIS-XXXXX-…`, shown once. It wraps the same data key on its own |
+| **Password change** | Makes a new data key and re-encrypts the vault and every backup, so the old password stops working |
+| **Older vaults** | Vaults from 2.x (PBKDF2-SHA256, 600,000 iterations) open as before and move to Argon2id on first unlock: same data key, new envelope, backups included |
+| **Storage** | Atomic writes (temporary file, fsync, rename), so a crash or power cut never leaves a half-written vault |
+| **Hostile files** | KDF parameters outside safe bounds (for Argon2id, 19 MiB to 1 GiB of memory) are refused before any work is done, so a crafted file cannot freeze the app or exhaust memory |
+| **Network** | None by default. An optional daily check reads the latest version number from the public GitHub API and sends nothing about you or your vault; only the update module may open a connection, and a test enforces it |
 
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/gallery-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/brand/gallery-light.svg">
-  <img src="docs/brand/gallery-dark.svg" width="100%" alt="Aegis Planner screens in turn: Today, Calendar, Kanban and Reports, in Persian.">
-</picture>
-</p>
+> [!CAUTION]
+> The master password and the keys never touch the disk. If you lose both the password and the recovery key, nobody can recover the data, including the author.
 
-<details>
-<summary><b>All screens, in both themes</b></summary>
-<br>
-<table>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/today-light.png" alt="Today, Porcelain"><br><sub><b>Today</b> · your day, habits and a timeline</sub></td>
-    <td width="50%"><img src="docs/screenshots/calendar-dark.png" alt="Calendar, Noir"><br><sub><b>Calendar</b> · Jalali month, week, day, agenda, year</sub></td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/notes-dark.png" alt="Notes, Noir"><br><sub><b>Notes</b> · three panes and a rich editor</sub></td>
-    <td><img src="docs/screenshots/kanban-dark.png" alt="Kanban, Noir"><br><sub><b>Kanban</b> · lanes with a WIP limit</sub></td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/reports-light.png" alt="Reports, Porcelain"><br><sub><b>Reports</b> · detailed charts for every part of the week</sub></td>
-    <td><img src="docs/screenshots/goals-dark.png" alt="Goals, Noir"><br><sub><b>Goals</b> · milestones and a roadmap</sub></td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/habits-dark.png" alt="Habits, Noir"><br><sub><b>Habits</b> · streaks and rings</sub></td>
-    <td><img src="docs/screenshots/focus-dark.png" alt="Focus, Noir"><br><sub><b>Focus</b> · a quiet Pomodoro room</sub></td>
-  </tr>
-</table>
-<br>
-<table>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/today-dark.png" alt="Today, Noir"><br><sub>Today · Noir</sub></td>
-    <td width="50%"><img src="docs/screenshots/tasks-dark.png" alt="Tasks, Noir"><br><sub>Tasks · Noir</sub></td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/calendar-light.png" alt="Calendar, Porcelain"><br><sub>Calendar · Porcelain</sub></td>
-    <td><img src="docs/screenshots/notes-light.png" alt="Notes, Porcelain"><br><sub>Notes · Porcelain</sub></td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/reports-dark.png" alt="Reports, Noir"><br><sub>Reports · Noir</sub></td>
-    <td><img src="docs/screenshots/goals-light.png" alt="Goals, Porcelain"><br><sub>Goals · Porcelain</sub></td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/signin-dark.png" alt="First run, Noir"><br><sub>First run · Noir</sub></td>
-    <td><img src="docs/screenshots/settings-light.png" alt="Settings, Porcelain"><br><sub>Settings · Porcelain</sub></td>
-  </tr>
-</table>
-</details>
+The threat model, its limits and how to report a vulnerability are in [SECURITY.md](SECURITY.md).
 
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/divider-v2-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/brand/divider-v2-light.svg">
-  <img src="docs/brand/divider-v2-dark.svg" width="100%" alt="">
-</picture>
-</p>
+## Install
 
-<div align="center">
+1. Open the [latest release](https://github.com/sepehrkhasto/aegis-planner/releases/latest).
+2. Download `AegisPlanner-Setup-<version>.exe` and `SHA256SUMS.txt`.
+3. Verify the hash (below), then run the installer. Uninstalling never deletes your data unless you ask it to.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/sec-security-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/brand/sec-security-light.svg">
-  <img src="docs/brand/sec-security-dark.svg" width="100%" alt="Security, drawn">
-</picture>
-
-</div>
-
-<p align="center"><img src="docs/brand/security-en.svg" width="100%" alt="Master password, Argon2id, key-encryption key, data key, AES-256-GCM, vault.aegis"></p>
-
-| | |
-|---|---|
-| **Key derivation** | **Argon2id** (RFC 9106: 64 MiB memory, 3 passes, 4 lanes) with a random 16-byte salt. Memory-hard: a GPU or ASIC gains little over your laptop |
-| **Encryption** | AES-256-GCM, authenticated. A random 256-bit data key encrypts the vault; your password only wraps that key |
-| **Older vaults** | Vaults made before 3.2 (PBKDF2-SHA256, 600,000 rounds) open as before and move to Argon2id on their first unlock: same data key, new envelope, backups included |
-| **Password change** | A new data key is made; the vault and every backup are re-encrypted, so the old password stops working |
-| **Recovery key** | Optional `AEGIS-XXXXX-…`, shown once, wraps the data key on its own |
-| **Storage** | Atomic writes (temp file, fsync, rename) and automatic encrypted backups |
-| **Hostile files** | Imported files with out-of-range KDF parameters are refused, so a crafted file cannot freeze the app or exhaust memory |
-| **Network** | None by default. Optional and off by default: once a day, the latest version number from the public GitHub API. Nothing about you or your vault is sent |
-| **Zero knowledge** | The master password and keys never touch the disk. **If you lose both the password and the recovery key, nobody can recover the data.** |
-
-The threat model, limits and how to report a vulnerability are in [SECURITY.md](SECURITY.md).
-
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/divider-v2-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/brand/divider-v2-light.svg">
-  <img src="docs/brand/divider-v2-dark.svg" width="100%" alt="">
-</picture>
-</p>
-
-<div align="center">
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/sec-install-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/brand/sec-install-light.svg">
-  <img src="docs/brand/sec-install-dark.svg" width="100%" alt="Install on Windows 10 and 11">
-</picture>
-
-</div>
-
-1. Open the [**latest release**](https://github.com/sepehrkhasto/aegis-planner/releases/latest).
-2. Download `AegisPlanner-Setup-<version>.exe` and, if you like, `SHA256SUMS.txt`.
-3. Verify the file (below) and run the installer. You choose the folder. Uninstalling never deletes your data unless you ask it to.
-
-Your data lives in `%APPDATA%\AegisPlanner\` (`vault.aegis`, `backups\`, `prefs.json`, `aegis.log`). To keep it elsewhere, for example on a USB drive: `AegisPlanner.exe --data-dir "E:\AegisData"`.
+Your data lives in `%APPDATA%\AegisPlanner\` (`vault.aegis`, `backups\`, `prefs.json`, `aegis.log`). To keep it somewhere else, such as a USB drive, start the app with `AegisPlanner.exe --data-dir "E:\AegisData"`.
 
 <details>
 <summary><b>Windows SmartScreen says “Windows protected your PC”</b></summary>
 <br>
 
-The installer is **not code-signed**. A signing certificate costs money every year and is not available to everyone, so this free project ships unsigned files, and SmartScreen warns about any new, unsigned program that few people have downloaded yet. On a clean Windows 11 install, *Smart App Control* can block unsigned programs without a “Run anyway” button; you can turn it off in *Windows Security → App & browser control*.
+The installer is not code-signed. A signing certificate costs money every year, so this free project ships unsigned files, and SmartScreen warns about any new unsigned program that few people have downloaded. On a clean Windows 11 install, Smart App Control can block unsigned programs without a “Run anyway” button; it can be turned off in Windows Security → App & browser control.
 
-The warning means “unknown publisher”, not “malicious”. You do not have to take anyone's word for it:
+The warning means “unknown publisher”, not “malicious”, and you do not have to take anyone's word for it:
 
-- **Check the SHA-256 hash.** Each release lists the hash of every file in `SHA256SUMS.txt` and in its notes. In PowerShell:
+- **Check the SHA-256 hash.** Every release lists the hash of each file in `SHA256SUMS.txt` and in its notes. In PowerShell:
 
   ```powershell
   Get-FileHash .\AegisPlanner-Setup-3.2.0.exe -Algorithm SHA256
   ```
 
   The printed hash must match the release page exactly. If it differs, do not run the file.
-- **See how it was built.** Release files come from a public GitHub Actions workflow ([`.github/workflows/release.yml`](.github/workflows/release.yml)) straight from the tagged source; the build log is public.
-- **Build it yourself** from source (below), or run from source.
+- **See how it was built.** Release files come from a public GitHub Actions workflow, [`release.yml`](.github/workflows/release.yml), straight from the tagged source, and the build log is public.
+- **Build it yourself** from source (below).
 
 To continue past SmartScreen: **More info → Run anyway**.
 
@@ -209,29 +112,29 @@ To continue past SmartScreen: **More info → Run anyway**.
 
 ## Versions
 
-| | | |
-|---|---|---|
+| Channel | Version | Notes |
+| --- | --- | --- |
 | **Latest** | [**3.2.0**](https://github.com/sepehrkhasto/aegis-planner/releases/latest) | The redesign: five themes, rich notes, Argon2id |
 | **Previous** | [2.11.10](https://github.com/sepehrkhasto/aegis-planner/releases/tag/v2.11.10) | The classic look, PBKDF2 |
-| **All** | [Every release](https://github.com/sepehrkhasto/aegis-planner/releases) | Each with its installer, portable zip and SHA-256 sums |
+| **All** | [Every release](https://github.com/sepehrkhasto/aegis-planner/releases) | Each with its installer, a portable zip and SHA-256 sums |
 
 > [!IMPORTANT]
-> **Upgrading from 2.x is one way.** 3.2 opens your existing vault with the same password and then upgrades its key envelope to Argon2id; after that, 2.11.x cannot open it. Before upgrading, the app pins a backup that older versions can still open (Settings → Backups, «پیش از ارتقای رمزنگاری»). A later password change re-keys that backup too.
+> **Upgrading from 2.x is one way.** Version 3.2 opens an existing vault with the same password and then upgrades its key envelope to Argon2id; after that, 2.11.x cannot open it. Before upgrading, the app pins a backup that older versions can still open (Settings → Backups, «پیش از ارتقای رمزنگاری»). A later password change re-keys that backup too.
 
 ## Run from source
 
-Requires Python 3.10 or newer.
+Requires Python 3.10 or newer (CI and releases use 3.12).
 
 ```bash
 git clone https://github.com/sepehrkhasto/aegis-planner.git
 cd aegis-planner
 python -m venv .venv
-.venv\Scripts\activate          # Windows;  source .venv/bin/activate on Linux/macOS
+.venv\Scripts\activate             # Linux and macOS: source .venv/bin/activate
 pip install -r requirements.txt
 python run_aegis.py
 ```
 
-Build the installer with `build_windows.bat`, or follow [docs/BUILD.md](docs/BUILD.md) for the step-by-step guide, tests and code signing.
+Build the installer with `build_windows.bat`, or follow [docs/BUILD.md](docs/BUILD.md) for the full guide, tests and code signing.
 
 ## Tests
 
@@ -241,11 +144,14 @@ set QT_QPA_PLATFORM=offscreen      # PowerShell: $env:QT_QPA_PLATFORM="offscreen
 python -m pytest tests -q
 ```
 
-More than a thousand tests cover the cryptography and vault format (including the Argon2id upgrade of old vaults), corrupted and hostile files, the Jalali calendar, recurrence, every page and dialog across themes and window sizes, and keyboard flows. `tools/` adds a randomised GUI stress test (`chaos_gui.py`), a memory-leak check and a benchmark.
+More than a thousand tests cover the cryptography and the vault format (including the Argon2id upgrade of old vaults), corrupted and hostile files, the Jalali calendar, recurrence, every page and dialog across themes and window sizes, and keyboard flows. `tools/` adds a randomized GUI stress test (`chaos_gui.py`), a memory-leak check and a benchmark.
 
-## The brand
+## Design notes
 
-Everything on this page is drawn by code from the app's own brand: the apex mark, Inter and Vazirmatn, the nine OKLCH hues and the colour grid. The feature cards and the security diagram come from `python tools/readme_art.py`; the hero, section headings and the animated gallery come from the shared Aegis brand kit in [sepehrkhasto.github.io](https://github.com/sepehrkhasto/sepehrkhasto.github.io/tree/main/brand/kit). The design system is documented in [docs/DESIGN.md](docs/DESIGN.md).
+- **Two packages, one direction.** `aegis_desktop/core` (crypto, the vault store, the Jalali calendar, recurrence) has no Qt dependency, and a test enforces it; `aegis_desktop/ui` builds on top. The security-critical code can be read and tested without the interface.
+- **The file is the trust boundary.** The vault is treated as untrusted input on every open. KDF parameters are bounds-checked before any derivation runs, and every envelope since 3.2 names its KDF; one without a name is read as the legacy PBKDF2 format, never guessed from its contents.
+- **Migrations keep the data key.** Moving a vault from PBKDF2 to Argon2id re-wraps the existing data key rather than re-encrypting the data. With atomic writes, the file on disk is always either the old envelope or the new one, and a pinned backup keeps the old format readable.
+- **Verifiable releases.** Installers and portable zips are built by the GitHub Actions workflow from the tagged source, and every file's SHA-256 is published with the release.
 
 ## Contributing
 
@@ -253,22 +159,13 @@ Bug reports, translations and pull requests are welcome. See [CONTRIBUTING.md](C
 
 ## License
 
-Aegis Planner is free software under the **GNU General Public License v3.0 or later** ([LICENSE](LICENSE)). It uses PyQt6 (GPL v3) and bundles fonts under the SIL Open Font License; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Aegis Planner is free software under the [GNU General Public License v3.0 or later](LICENSE). It uses PyQt6 (GPL v3) and bundles fonts under the SIL Open Font License; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-<p align="center">
+<br>
+
+<div align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/divider-v2-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/brand/divider-v2-light.svg">
-  <img src="docs/brand/divider-v2-dark.svg" width="100%" alt="">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/footer-dark.svg">
+  <img src="docs/readme/footer-light.svg" width="480" alt="Aegis Planner, designed and built by Sepehr Khastoo.">
 </picture>
-</p>
-
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/foot-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/brand/foot-light.svg">
-  <img src="docs/brand/foot-dark.svg" width="560" alt="Aegis design system">
-</picture>
-</p>
-
-<p align="center"><sub>Encrypted · Offline · Yours</sub></p>
+</div>
