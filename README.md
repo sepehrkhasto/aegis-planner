@@ -1,9 +1,9 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/hero-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/brand/hero-light.svg">
-  <img alt="Aegis Planner: an encrypted, offline, Persian-first planner" src="docs/brand/hero-dark.svg" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/hero-v2-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/brand/hero-v2-light.svg">
+  <img alt="Aegis Planner: an encrypted, offline, Persian-first planner" src="docs/brand/hero-v2-dark.svg" width="100%">
 </picture>
 
 <br>
@@ -18,7 +18,13 @@
 
 </div>
 
-<img src="docs/brand/divider.svg" width="100%" alt="">
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/divider-v2-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/brand/divider-v2-light.svg">
+  <img src="docs/brand/divider-v2-dark.svg" width="100%" alt="">
+</picture>
+</p>
 
 ### Your days are private. The planner should be too.
 
@@ -27,12 +33,22 @@ Aegis Planner is a desktop planner for Windows that keeps tasks, calendar, notes
 It is built for Persian from the first pixel: right-to-left layout, a real Jalali calendar with Saturday-first weeks, Persian digits, and quick add that understands «فردا ساعت ۱۰ جلسه».
 
 <p align="center">
-  <img src="docs/brand/showcase.png" width="100%" alt="Aegis Planner, the Today page in the Noir theme">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/divider-v2-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/brand/divider-v2-light.svg">
+  <img src="docs/brand/divider-v2-dark.svg" width="100%" alt="">
+</picture>
 </p>
 
-<img src="docs/brand/divider.svg" width="100%" alt="">
+<div align="center">
 
-## What's inside
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/sec-inside-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/brand/sec-inside-light.svg">
+  <img src="docs/brand/sec-inside-dark.svg" width="100%" alt="What's inside">
+</picture>
+
+</div>
 
 <p align="center"><img src="docs/brand/features-en.svg" width="100%" alt="Today, tasks, Jalali calendar, kanban, rich notes, habits and goals, focus room, reports"></p>
 
@@ -51,8 +67,27 @@ It is built for Persian from the first pixel: right-to-left layout, a real Jalal
 
 </details>
 
-## Gallery
+<div align="center">
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/sec-gallery-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/brand/sec-gallery-light.svg">
+  <img src="docs/brand/sec-gallery-dark.svg" width="100%" alt="Gallery">
+</picture>
+
+</div>
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/gallery-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/brand/gallery-light.svg">
+  <img src="docs/brand/gallery-dark.svg" width="100%" alt="Aegis Planner screens in turn: Today, Calendar, Kanban and Reports, in Persian.">
+</picture>
+</p>
+
+<details>
+<summary><b>All screens, in both themes</b></summary>
+<br>
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/today-light.png" alt="Today, Porcelain"><br><sub><b>Today</b> · your day, habits and a timeline</sub></td>
@@ -71,9 +106,6 @@ It is built for Persian from the first pixel: right-to-left layout, a real Jalal
     <td><img src="docs/screenshots/focus-dark.png" alt="Focus, Noir"><br><sub><b>Focus</b> · a quiet Pomodoro room</sub></td>
   </tr>
 </table>
-
-<details>
-<summary><b>More screens</b></summary>
 <br>
 <table>
   <tr>
@@ -95,9 +127,23 @@ It is built for Persian from the first pixel: right-to-left layout, a real Jalal
 </table>
 </details>
 
-<img src="docs/brand/divider.svg" width="100%" alt="">
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/divider-v2-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/brand/divider-v2-light.svg">
+  <img src="docs/brand/divider-v2-dark.svg" width="100%" alt="">
+</picture>
+</p>
 
-## Security, drawn
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/sec-security-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/brand/sec-security-light.svg">
+  <img src="docs/brand/sec-security-dark.svg" width="100%" alt="Security, drawn">
+</picture>
+
+</div>
 
 <p align="center"><img src="docs/brand/security-en.svg" width="100%" alt="Master password, Argon2id, key-encryption key, data key, AES-256-GCM, vault.aegis"></p>
 
@@ -115,9 +161,23 @@ It is built for Persian from the first pixel: right-to-left layout, a real Jalal
 
 The threat model, limits and how to report a vulnerability are in [SECURITY.md](SECURITY.md).
 
-<img src="docs/brand/divider.svg" width="100%" alt="">
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/divider-v2-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/brand/divider-v2-light.svg">
+  <img src="docs/brand/divider-v2-dark.svg" width="100%" alt="">
+</picture>
+</p>
 
-## Install on Windows 10 / 11
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/sec-install-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/brand/sec-install-light.svg">
+  <img src="docs/brand/sec-install-dark.svg" width="100%" alt="Install on Windows 10 and 11">
+</picture>
+
+</div>
 
 1. Open the [**latest release**](https://github.com/sepehrkhasto/aegis-planner/releases/latest).
 2. Download `AegisPlanner-Setup-<version>.exe` and, if you like, `SHA256SUMS.txt`.
@@ -185,7 +245,7 @@ More than a thousand tests cover the cryptography and vault format (including th
 
 ## The brand
 
-Everything on this page is drawn by code from the app's own brand: the apex mark, Inter and Vazirmatn, the nine OKLCH hues and the colour grid. Regenerate it with `python tools/readme_art.py`. The design system is documented in [docs/DESIGN.md](docs/DESIGN.md).
+Everything on this page is drawn by code from the app's own brand: the apex mark, Inter and Vazirmatn, the nine OKLCH hues and the colour grid. The feature cards and the security diagram come from `python tools/readme_art.py`; the hero, section headings and the animated gallery come from the shared Aegis brand kit in [sepehrkhasto.github.io](https://github.com/sepehrkhasto/sepehrkhasto.github.io/tree/main/brand/kit). The design system is documented in [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Contributing
 
@@ -195,6 +255,20 @@ Bug reports, translations and pull requests are welcome. See [CONTRIBUTING.md](C
 
 Aegis Planner is free software under the **GNU General Public License v3.0 or later** ([LICENSE](LICENSE)). It uses PyQt6 (GPL v3) and bundles fonts under the SIL Open Font License; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-<img src="docs/brand/divider.svg" width="100%" alt="">
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/divider-v2-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/brand/divider-v2-light.svg">
+  <img src="docs/brand/divider-v2-dark.svg" width="100%" alt="">
+</picture>
+</p>
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/foot-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/brand/foot-light.svg">
+  <img src="docs/brand/foot-dark.svg" width="560" alt="Aegis design system">
+</picture>
+</p>
 
 <p align="center"><sub>Encrypted · Offline · Yours</sub></p>
