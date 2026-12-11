@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.webp">
-  <img src="docs/readme/hero-light.webp" width="100%" alt="Aegis Planner for Windows. Your days are private; the planner should be too. The Today screen of the app, in Persian, with the day's timeline, habits and tasks.">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.svg">
+  <img src="docs/readme/hero-light.svg" width="100%" alt="Aegis Planner for Windows. Your days are private; the planner should be too. The Today screen of the app, in Persian, with the day's timeline, habits and tasks.">
 </picture>
 
 <br>
@@ -28,12 +28,22 @@ Aegis Planner keeps your whole planner (tasks, a Jalali calendar, notes, kanban,
 
 It is built for Persian from the first pixel: a right-to-left layout, a real Jalali calendar with Saturday-first weeks, Persian digits, and a quick-add field that understands «فردا ساعت ۱۰ جلسه». Five themes, a command palette and keyboard-first flows make it a daily tool rather than a vault you visit.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/table-glance-dark.webp">
+  <img src="docs/readme/table-glance-light.webp" width="100%" alt="At a glance: Cryptography, Storage, Interface, Delivery. The same table is below as text.">
+</picture>
+
+<details>
+<summary>Text version</summary>
+
 | Layer | What it uses |
 | --- | --- |
 | **Cryptography** | Argon2id (RFC 9106: 64 MiB, 3 passes, 4 lanes), AES-256-GCM, a random 256-bit data key |
 | **Storage** | One vault file written atomically, plus automatic encrypted backups you can verify and restore |
 | **Interface** | Python and PyQt6, Inter and Vazirmatn, right-to-left throughout |
 | **Delivery** | Installers built by GitHub Actions from tagged source, with published SHA-256 checksums |
+
+</details>
 
 ## Screens
 
@@ -64,6 +74,14 @@ It is built for Persian from the first pixel: a right-to-left layout, a real Jal
   <img src="docs/readme/vault-light.svg" width="100%" alt="How the vault is built. In memory, the master password and the optional recovery key each derive a key-encryption key with Argon2id; either one unwraps a random 256-bit data key, which encrypts the vault with AES-256-GCM. On disk, vault.aegis holds the KDF parameters and salts, both wrapped copies of the data key and the ciphertext; backups are encrypted copies.">
 </picture>
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/table-security-dark.webp">
+  <img src="docs/readme/table-security-light.webp" width="100%" alt="How the vault is protected: Key derivation, Encryption, Recovery key, Password change, Older vaults, Storage, Hostile files, Network. The same table is below as text.">
+</picture>
+
+<details>
+<summary>Text version</summary>
+
 | Aspect | How it works |
 | --- | --- |
 | **Key derivation** | Argon2id, RFC 9106 (64 MiB of memory, 3 passes, 4 lanes) with a random 16-byte salt. Memory-hard, so a GPU or ASIC gains little over a laptop |
@@ -74,6 +92,8 @@ It is built for Persian from the first pixel: a right-to-left layout, a real Jal
 | **Storage** | Atomic writes (temporary file, fsync, rename), so a crash or power cut never leaves a half-written vault |
 | **Hostile files** | KDF parameters outside safe bounds (for Argon2id, 19 MiB to 1 GiB of memory) are refused before any work is done, so a crafted file cannot freeze the app or exhaust memory |
 | **Network** | None by default. An optional daily check reads the latest version number from the public GitHub API and sends nothing about you or your vault; only the update module may open a connection, and a test enforces it |
+
+</details>
 
 > [!CAUTION]
 > The master password and the keys never touch the disk. If you lose both the password and the recovery key, nobody can recover the data, including the author.
