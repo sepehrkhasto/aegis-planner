@@ -1,4 +1,7 @@
-<img src="docs/brand/head-security.svg" width="100%" alt="Security">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/head-security-dark.svg">
+  <img src="docs/readme/head-security-light.svg" width="100%" alt="Security, Aegis Planner for Windows">
+</picture>
 
 # Security Policy
 

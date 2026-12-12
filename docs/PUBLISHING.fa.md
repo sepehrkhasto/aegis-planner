@@ -125,7 +125,7 @@ git push origin v3.2.0
    - **Description:** `Encrypted, offline, Persian-first planner for Windows. Argon2id + AES-256-GCM, Jalali calendar, five themes.`
    - **Topics:** `planner` `productivity` `pyqt6` `persian` `farsi` `rtl` `jalali` `encryption` `argon2` `aes-gcm` `offline` `privacy` `windows` `desktop-app`
    - تیک **Releases** را روشن بگذار.
-۲. **تصویر پیش‌نمایش** (همان تصویری که وقتی لینک مخزن را در تلگرام یا توییتر می‌فرستی نشان داده می‌شود): Settings ← General ← بخش **Social preview** ← **Edit** ← **Upload an image** ← فایل `docs/brand/social-preview.png` را انتخاب کن.
+۲. **تصویر پیش‌نمایش** (همان تصویری که وقتی لینک مخزن را در تلگرام یا توییتر می‌فرستی نشان داده می‌شود): Settings ← General ← بخش **Social preview** ← **Edit** ← **Upload an image** ← فایل `docs/readme/social-preview.png` را انتخاب کن.
 ۳. **گزارش امنیتی خصوصی**: Settings ← Code security ← **Private vulnerability reporting: Enable**. فایل SECURITY.md به این گزینه اشاره می‌کند.
 ۴. **مجوز workflow**: Settings ← Actions ← General ← Workflow permissions ← **Read and write permissions** ← Save. اگر از قبل روشن است، کاری لازم نیست. برای ساختن Release لازم است.
 

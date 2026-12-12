@@ -36,8 +36,9 @@ def test_readmes_tell_the_current_story():
     for name in ("README.md", "README.fa.md"):
         t = (ROOT / name).read_text(encoding="utf-8")
         assert "Argon2id" in t and f"v{__version__}" in t and f"Setup-{__version__}.exe" in t
-        assert "hero-dark.svg" in t and "hero-light.svg" in t and "prefers-color-scheme" in t
-    assert "features-fa.svg" in (ROOT / "README.fa.md").read_text(encoding="utf-8")
+        assert re.search(r"hero(-fa)?-dark\.svg", t) and re.search(r"hero(-fa)?-light\.svg", t) and "prefers-color-scheme" in t
+    fa = (ROOT / "README.fa.md").read_text(encoding="utf-8")
+    assert "hero-fa-dark.svg" in fa and "table-glance-fa-dark.webp" in fa   # the Persian page has its own artwork
 
 
 def test_readmes_offer_older_versions_and_warn_about_the_one_way_upgrade():

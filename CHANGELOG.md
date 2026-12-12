@@ -1,4 +1,7 @@
-<img src="docs/brand/head-changelog.svg" width="100%" alt="Changelog">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/head-changelog-dark.svg">
+  <img src="docs/readme/head-changelog-light.svg" width="100%" alt="Changelog, Aegis Planner for Windows">
+</picture>
 
 # Changelog
 

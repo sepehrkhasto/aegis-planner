@@ -1,4 +1,7 @@
-<img src="docs/brand/head-contributing.svg" width="100%" alt="Contributing">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/head-contributing-dark.svg">
+  <img src="docs/readme/head-contributing-light.svg" width="100%" alt="Contributing, Aegis Planner for Windows">
+</picture>
 
 # Contributing
 
@@ -6,7 +9,7 @@ Thank you for helping! Bug reports, ideas, translations, documentation and code 
 
 ## Before you start
 
-- Search existing [issues](../../issues) first.
+- Search existing [issues](https://github.com/sepehrkhasto/aegis-planner/issues) first.
 - For a larger change, open an issue to discuss it before writing code.
 - Security problems: see [SECURITY.md](SECURITY.md); do not file them publicly.
 - Never attach a real vault, password or recovery key.

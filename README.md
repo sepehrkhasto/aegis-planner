@@ -16,9 +16,9 @@
 
 <br>
 
-[![Release](https://img.shields.io/github/v/release/sepehrkhasto/aegis-planner?label=release&color=3A58C3)](https://github.com/sepehrkhasto/aegis-planner/releases/latest)
+[![Release](https://img.shields.io/github/v/release/sepehrkhasto/aegis-planner?label=release&color=3A58C3&labelColor=111217)](https://github.com/sepehrkhasto/aegis-planner/releases/latest)
 [![Tests](https://github.com/sepehrkhasto/aegis-planner/actions/workflows/tests.yml/badge.svg)](https://github.com/sepehrkhasto/aegis-planner/actions/workflows/tests.yml)
-[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-62646E)](LICENSE)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-62646E?labelColor=111217)](LICENSE)
 
 </div>
 
@@ -134,8 +134,8 @@ To continue past SmartScreen: **More info → Run anyway**.
 
 | Channel | Version | Notes |
 | --- | --- | --- |
-| **Latest** | [**3.2.0**](https://github.com/sepehrkhasto/aegis-planner/releases/latest) | The redesign: five themes, rich notes, Argon2id |
-| **Previous** | [2.11.10](https://github.com/sepehrkhasto/aegis-planner/releases/tag/v2.11.10) | The classic look, PBKDF2 |
+| **Latest** | [**v3.2.0**](https://github.com/sepehrkhasto/aegis-planner/releases/tag/v3.2.0) | The redesign: five themes, rich notes, Argon2id |
+| **Previous** | [v2.11.10](https://github.com/sepehrkhasto/aegis-planner/releases/tag/v2.11.10) | The classic look, PBKDF2 |
 | **All** | [Every release](https://github.com/sepehrkhasto/aegis-planner/releases) | Each with its installer, a portable zip and SHA-256 sums |
 
 > [!IMPORTANT]
