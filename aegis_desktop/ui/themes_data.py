@@ -79,7 +79,7 @@ THEMES = {
     "noir": dict(
         en="Aegis Noir", fa="آیجیس نوآر", tag="امضای برند", mode="dark", radius=8,
         chart=["#c9ced8", "#7f9bd6", "#b58fd6", "#6fbf9e", "#d9a066", "#8a8f98"],
-        # an even surface ladder (bg -> panel -> hover -> panel2) that reads without grain; see docs/design/DESIGN_SYSTEM.md
+        # an even surface ladder (bg -> panel -> hover -> panel2) that reads without grain
         pal=dict(bg="#0a0a0c", panel="#101013", panel2="#18181c", line="#24252a", text="#ededf0", muted="#8e8f97",
                  accent="#dfe2e8", accent2="#f2f4f8", ink="#0a0a0c", hi="#f5f6f9", danger="#ef6b73", warn="#e5a94a",
                  ok="#5fcf9c", soft="#1b1b20", acc_text="#e9ebf0", edge="#30313a", hover="#16161a")),

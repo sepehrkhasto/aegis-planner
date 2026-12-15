@@ -2,7 +2,7 @@
 """The interactive grid: a faint square grid that dissolves toward its edges; the cells under the pointer light up in the
 whole colour wheel (a new random colour each time a cell goes on) and fade out again (pattern studied on GitHub's product pages - adapted, nothing copied).
 
-Rules (docs/design/REDESIGN_PROGRESS.md, Phase 06 · interactive grid):
+Rules:
 * only on *open* surfaces - the sign-in screen, empty states, the Today hero, the focus room - never behind dense content;
 * static it must still look finished: the grid alone, faded by a radial mask (no colour without the pointer);
 * one application-wide event filter and one shared clock; the clock runs only while some cell is still lit;

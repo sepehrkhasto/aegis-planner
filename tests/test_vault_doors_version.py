@@ -143,8 +143,3 @@ def test_version_is_consistent_and_release_notes_exist():
     assert ".aegis" in iss and "DefaultIcon" in iss and "[Registry]" in iss
     for n in ("wiz_164", "wiz_246", "wiz_328", "small_55", "small_83", "small_110"):
         assert (ROOT / "packaging" / "installer_assets" / f"{n}.bmp").stat().st_size > 1000
-
-
-def test_readme_documents_the_brand():
-    r = (ROOT / "docs" / "DESIGN.md").read_text(encoding="utf-8")
-    assert "Brand guide" in r and "apex" in r and "Inter" in r and "3.2.0" in r and "Gilt" not in r

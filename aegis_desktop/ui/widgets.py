@@ -76,7 +76,7 @@ class CardFrame(QFrame):
 
 
 def card(layout_cls=QVBoxLayout, margins=(16, 14, 16, 14), spacing=10, lively: bool = False) -> tuple[QFrame, object]:
-    # a card that only holds content does not answer the pointer (docs/design/DESIGN_SYSTEM.md, layout rule 4);
+    # a card that only holds content does not answer the pointer;
     # pass lively=True for a card that is itself clickable
     f = CardFrame(lively=lively)
     f.setObjectName("Card")

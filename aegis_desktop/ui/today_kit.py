@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Pieces of the Today page's «luxury» pass (docs/design/REDESIGN_PROGRESS.md, Phase 03.3).
+"""Pieces of the Today page's «luxury» pass.
 
 Richness is spent on very few objects: the hero panel (a soft accent glow in one corner and a lit edge), the «now»
 band (the same panel, glow off) and the day timeline. Everything else on the page stays flat, so colour and light keep

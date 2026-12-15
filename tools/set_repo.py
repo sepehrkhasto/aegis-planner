@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FILES = ["README.md", "README.fa.md", "CONTRIBUTING.md", "docs/BUILD.md", "docs/PUBLISHING.fa.md",
+FILES = ["README.md", "CONTRIBUTING.md", "docs/BUILD.md",
          ".github/ISSUE_TEMPLATE/config.yml", "aegis_desktop/__init__.py"]
 SLUG = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})(?:/[A-Za-z0-9._-]{1,100})?$")
 

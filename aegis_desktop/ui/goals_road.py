@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Goals as a roadmap (docs/design/REDESIGN_PROGRESS.md, Phase 04.4b; pattern studied in Linear's roadmap).
+"""Goals as a roadmap.
 
 One row per goal on a Jalali month axis: a bar from the day the goal was created to its deadline, the progress filled
 from the start, a diamond per milestone, a line for «today». Milestones carry no date in the vault (``{text, done}``),

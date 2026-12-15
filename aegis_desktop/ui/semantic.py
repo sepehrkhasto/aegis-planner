@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Semantic colour: the few hues an item may wear (a task tag, a habit, a goal).
 
-Design rules (docs/design/DESIGN_SYSTEM.md, "colour carries meaning"):
+Design rules:
 
 * nine hues, generated in OKLCH so they share one perceived lightness and one low chroma: no hue shouts over another and
   none turns into a neon sticker (the old swatches ranged from #facc15 to #6a7c9f);

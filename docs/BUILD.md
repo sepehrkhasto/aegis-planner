@@ -62,8 +62,7 @@ python tools\bench.py
    - `packaging/version_info.txt` (`filevers`, `prodvers`, `FileVersion`, `ProductVersion`)
    - `packaging/installer.iss` (`AppVersion`)
    - a new entry in `aegis_desktop/ui/whatsnew.py` and in `CHANGELOG.md`
-   - `README.md` / `README.fa.md` (download badge, the «Versions» table, the `Get-FileHash` line)
-   - optional: `docs/release-notes/<version>.md`, the text of the GitHub Release (English and Persian)
+   - optional: `docs/release-notes/<version>.md`, which the release workflow uses as the text of the GitHub release
 2. Run the tests.
 3. Commit, then tag and push: `git tag v3.2.1 && git push origin main --tags`.
 4. The `release` workflow builds the installer and publishes it, with `SHA256SUMS.txt`, on the GitHub Releases page. Older releases stay
@@ -81,7 +80,7 @@ The application, the installer and the uninstaller are then signed. Never commit
 
 ## Repository address
 
-The update check and the README links use `sepehrkhasto/aegis-planner`. Replace it with your own with:
+The update check and the links in the documentation use `sepehrkhasto/aegis-planner`. Replace it with your own with:
 
 ```bash
 python tools/set_repo.py YOUR_USERNAME            # or YOUR_USERNAME/your-repo-name

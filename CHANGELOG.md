@@ -1,5 +1,3 @@
-<img src="docs/brand/head-changelog.svg" width="100%" alt="Changelog">
-
 # Changelog
 
 All notable changes. Versions follow `MAJOR.MINOR.PATCH`.
@@ -18,8 +16,6 @@ The security release; the vault format stays compatible.
 - Theme switch animation: the new theme opens as a circle from where it was chosen (pointer, theme dots, or the window centre), its edge a band of lit brand-grid cells in the hues of the wheel; about 0.7 s, off with Reduce motion.
 - «What's new» shows every version since the one you last saw (2.11.10 straight to 3.2.0 also shows 3.0 and 3.1).
 - Fixed: the Kanban lane menu (WIP limit) could crash when opened (found by `tools/chaos_gui.py`).
-- Release notes per version (`docs/release-notes/`), used by the release workflow; a «Versions» table in the READMEs links every older release.
-- New GitHub page: generated brand artwork (`tools/readme_art.py`), English and Persian READMEs, fresh screenshots.
 
 ## 3.1.0
 
@@ -47,7 +43,7 @@ The design release. The whole interface was rebuilt on one design system; vault 
 - Goals and habits open in a full page, like tasks (`Ctrl+Enter` saves; unsaved changes are confirmed).
 - New time picker (hour/minute grid, 5‑minute step, mouse wheel and keyboard) replaces the old time boxes.
 - Optional update check (Settings → About), **off by default**; once a day it asks the public GitHub API for the latest version tag. No vault data is sent.
-- Released as free software under GPL‑3.0‑or‑later; added README (English and Persian), SECURITY, CONTRIBUTING, build guide and CI workflows.
+- Released as free software under GPL‑3.0‑or‑later; added README, SECURITY, CONTRIBUTING, build guide and CI workflows.
 - Code audit fixes: out‑of‑range years in quick add, “12:30 شب”, recurring task with an invalid stored date, duplicate IDs when migrating legacy notes, damaged‑backup handling on restore, pinned‑backup name collision, malformed certificate dates, export to a read‑only location.
 
 ## 2.5.0

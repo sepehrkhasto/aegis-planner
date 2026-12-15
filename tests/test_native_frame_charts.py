@@ -126,7 +126,7 @@ def test_kpi_sparkline_draws_and_needs_three_points(win):
 
 
 def test_today_figures_are_quiet_and_count_the_vault(win):
-    """2.12 redesign (docs/design/DESIGN_SYSTEM.md, Phase 03): Today's figures sit on the page - no box, no sparkline
+    """2.12 redesign: Today's figures sit on the page - no box, no sparkline
     (trends belong to Reports) - and the ring carries the day's progress."""
     setup_vault(win)
     v = win.store.vault

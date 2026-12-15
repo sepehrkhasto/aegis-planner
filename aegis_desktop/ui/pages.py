@@ -94,7 +94,7 @@ def _color(theme: str, key: str) -> QColor:
 
 # ============================================================== TODAY ======
 class TodayPage(Page):
-    """Today, as one reading column (docs/design/DESIGN_SYSTEM.md, Phase 03): the date set large with one ring and three
+    """Today, as one reading column: the date set large with one ring and three
     quiet figures beside it, the quick-add line, the «now» band, then ONE sheet that holds the day's list - an
     «overdue» section only when there is something overdue, then «today». No row of boxed tiles, no half-empty card."""
     title = "امروز"
