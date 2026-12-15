@@ -25,7 +25,7 @@ from .anim import MOTION
 from .fx_widgets import _Anim, _fpal
 from .premium import mix
 from .theme import AL_R, rr
-from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language)
 
 _EASE = QEasingCurve(QEasingCurve.Type.OutCubic)
 _SPRING = QEasingCurve(QEasingCurve.Type.OutCubic)
@@ -108,7 +108,7 @@ class NavIndicator(QWidget):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         r = QRectF(self.rect())
         rad = min(rr(8), 10.0)
-        # on the glass: a raised pill - a veil of the text colour plus a lit hairline - reads in every theme (Phase 06.1)
+        # on the glass: a raised pill - a veil of the text colour plus a lit hairline - reads in every theme
         fill = QColor(pal["text"])
         fill.setAlphaF(0.085 if dark else 0.06)
         edge = QColor(255, 255, 255, 22) if dark else QColor(0, 0, 0, 14)
@@ -185,7 +185,7 @@ class SideFrame(QFrame):
         return path
 
     def paintEvent(self, e) -> None:  # noqa: N802
-        """The floating glass panel (Phase 06.1): a translucent surface over the dock's soft light, a lit top edge fading
+        """The floating glass panel: a translucent surface over the dock's soft light, a lit top edge fading
         into a hairline, a faint sheen in the start corner and the pointer light - all inside the rounded outline."""
         super().paintEvent(e)
         from PyQt6.QtGui import QLinearGradient

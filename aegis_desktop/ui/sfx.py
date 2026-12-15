@@ -95,7 +95,7 @@ def play(name: str) -> bool:
 
 
 # ------------------------------------------------------------------------------------------- the film's soundtrack ---
-# One pre-mixed 2.2-second track for the opening (ui/overture.py, Phase 07): a low pad that swells with the colour ring, a
+# One pre-mixed 2.2-second track for the opening (ui/overture.py): a low pad that swells with the colour ring, a
 # rising whoosh as the ring runs out, and two soft notes as it crosses. It is ONE
 # buffer because ``winsound`` plays a single sound at a time. It is synthesised once, in a background thread, and cached.
 FILM_SECONDS = 2.2

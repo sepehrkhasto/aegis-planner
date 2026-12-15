@@ -154,7 +154,7 @@ class _TextBlock(QWidget):
 
 
 class SelectionBar(QFrame):
-    """Phase 12: the formatting tools float above the selected text instead of sitting in a fixed bar. A small glass card with
+    """the formatting tools float above the selected text instead of sitting in a fixed bar. A small glass card with
     the same six actions; it appears when text is selected in the note and goes when the selection does."""
 
     def __init__(self, page: "NotesPage"):
@@ -220,7 +220,7 @@ class NotesPage(Page):
         self.scope: tuple[str, str] = ("all", "")            # what the list shows: all / pinned / folder / tag
         self._side_sig: tuple = ()
         page = QVBoxLayout(self)
-        page.setContentsMargins(PAGE[0], 14, PAGE[2], PAGE[3])         # Phase 12: no big page title - the text is the page
+        page.setContentsMargins(PAGE[0], 14, PAGE[2], PAGE[3])         # no big page title - the text is the page
         page.setSpacing(8)
         self.count_lb = label("", "Muted")
         self.count_lb.hide()                                              # the list head already counts
@@ -448,7 +448,7 @@ class NotesPage(Page):
         self.dock.add_tool("save", "save", "ذخیره  Ctrl+S")
         self.dock.button("save").clicked.connect(self.flush)
         lay.addWidget(self.dock)
-        self.dock.hide()                                          # Phase 12: formatting floats above the selection, «/» inserts blocks
+        self.dock.hide()                                          # formatting floats above the selection, «/» inserts blocks
         self.body = GrowEditor(min_h=180)
         bf = self.body.font()
         bf.setPointSizeF(bf.pointSizeF() + 1.5)                    # 16-17 px reading size

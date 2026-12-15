@@ -183,7 +183,7 @@ class Section(QFrame):
         self.ic.setFixedSize(36, 36)
         self.ic.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.ic.setObjectName("SectionIcon")
-        self.ic.hide()                                     # Phase 06.3: no decorative icon tile - the title says what the card is
+        self.ic.hide()                                     # no decorative icon tile - the title says what the card is
         head.addWidget(self.ic, 0, Qt.AlignmentFlag.AlignTop)
         tl = QVBoxLayout()
         tl.setSpacing(2)
@@ -274,7 +274,7 @@ class BackupHero(QWidget):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
         rad = rr(14)
-        # Phase 06.3: a neutral raised panel; the state colour lives only in the mark and a slim bar on the start edge
+        # a neutral raised panel; the state colour lives only in the mark and a slim bar on the start edge
         p.setPen(QPen(QColor(pal["line"]), 1))
         p.setBrush(QColor(pal["panel"]))
         p.drawRoundedRect(r, rad, rad)

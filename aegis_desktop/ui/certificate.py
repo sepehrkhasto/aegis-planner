@@ -76,7 +76,7 @@ def paint_shell(p: QPainter, pal: dict, tilt: tuple = (0.0, 0.0), center: tuple 
     p.setBrush(g)
     p.drawPath(body)
     p.setClipPath(body)
-    p.translate(-tx * 5.0, -ty * 4.0)                                    # (Phase 08: no grain, no guilloche - a quiet plate)
+    p.translate(-tx * 5.0, -ty * 4.0)                                    # (no grain, no guilloche - a quiet plate)
     p.restore()
 
 

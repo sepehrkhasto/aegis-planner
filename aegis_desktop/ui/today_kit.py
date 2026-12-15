@@ -337,7 +337,7 @@ class DayTimeline(GlowPanel):
 
 
 class GoalDots(QWidget):
-    """Seven small dots, ``n`` of them lit: a weekly goal you can see (habit editor, Phase 06.2)."""
+    """Seven small dots, ``n`` of them lit: a weekly goal you can see (habit editor)."""
 
     def __init__(self, parent=None):
         super().__init__(parent)

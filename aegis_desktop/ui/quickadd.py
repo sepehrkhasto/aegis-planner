@@ -14,7 +14,7 @@ from . import icons, theme
 from .anim import MOTION
 from .theme import AL_R
 from .theme import rr as _rad
-from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language)
 
 
 class QuickAdd(QDialog):

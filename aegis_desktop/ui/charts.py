@@ -14,7 +14,7 @@ from ..core.jalali import fa
 from .theme import AL_L, AL_R
 from .theme import rr as _rad
 from .theme import PALETTES
-from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language)
 
 CHART = ["#6a7c9f", "#9fadc7", "#61667d", "#799db1", "#4a5d80", "#99b6b2"]   # Falcon monochrome blue-gray
 
@@ -26,7 +26,7 @@ def _motion() -> bool:
 
 
 def monotone_path(pts) -> QPainterPath:
-    """A smooth line through ``pts`` that never overshoots (monotone cubic, Fritsch-Carlson; Phase 06.5).
+    """A smooth line through ``pts`` that never overshoots (monotone cubic, Fritsch-Carlson).
     The old curve held both handles flat, so a jump drew an S with a shelf; this one keeps natural slopes, never dips below
     a zero day and never peaks above the highest value."""
     n = len(pts)

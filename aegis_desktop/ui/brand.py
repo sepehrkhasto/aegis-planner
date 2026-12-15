@@ -11,7 +11,7 @@ Contents
 * ``Wordmark`` / ``Tagline`` - AEGIS in spaced Inter caps, and the ornamented «PLANNER · …» line.
 * ``paint_grain``            - a barely-there film grain (~2 %) that gives dark surfaces a material, not a flat fill.
 * ``EngraveLine``            - a two-tone (dark + light) divider that reads as cut into the surface.
-* ``display_font``           - the display face (Inter, SIL OFL - Phase 05.5); Latin only, so Persian text keeps Vazirmatn.
+* ``display_font``           - the display face (Inter, SIL OFL); Latin only, so Persian text keeps Vazirmatn.
 Every painter reads the live palette, so the kit follows the active theme (gold on Obsidian, indigo on Indigo, ...).
 """
 from __future__ import annotations
@@ -27,7 +27,7 @@ from PyQt6.QtWidgets import QFrame, QSizePolicy, QWidget
 from . import theme
 from .fx_widgets import _fpal
 
-DISPLAY_FAMILY = "Inter"                     # Phase 05.5: the brand face is Inter (bundled, OFL) - minimal, modern
+DISPLAY_FAMILY = "Inter"                     # the brand face is Inter (bundled, OFL) - minimal, modern
 _FONT_LOADED = [False]
 
 
@@ -121,7 +121,7 @@ def _shield(s: float, ox: float = 0.0, oy: float = 0.0) -> QPainterPath:
 
 
 def apex_path(c: QPointF, s: float) -> QPainterPath:
-    """The Aegis apex (Phase 05.5, owner's choice): two strokes meeting at a peak - an A without its bar, a shield's point
+    """The Aegis apex: two strokes meeting at a peak - an A without its bar, a shield's point
     turned up. Returned as an open path to be stroked; the still point under the peak is drawn by the caller."""
     path = QPainterPath()
     path.moveTo(c.x() - s * 0.30, c.y() + s * 0.34)
@@ -197,7 +197,7 @@ class Wordmark(QWidget):
         fm = QFontMetrics(self._font)
         path.addText(4, 2 + fm.ascent(), self._font, self._text)
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor(pal["text"]))                    # Phase 05.5: one colour, no gilt
+        p.setBrush(QColor(pal["text"]))                    # one colour, no gilt
         p.drawPath(path)
 
 
@@ -500,7 +500,7 @@ class GlintPass:
 
 
 def paint_seal(p: QPainter, c: QPointF, radius: float, pal: dict, caption: str = "مهر شد") -> None:
-    """The day seal (Phase 05.5, option I): a thin double ring in the accent, one check, a caption below - nothing gilt.
+    """The day seal: a thin double ring in the accent, one check, a caption below - nothing gilt.
     Painted around ``c``; the caller rotates / scales / fades it."""
     R = radius
     acc = QColor(pal["accent"])
@@ -646,7 +646,7 @@ def paint_empty_art(p: QPainter, cx: float, cy: float, pal: dict, icon: str, siz
     p.restore()
     p.save()
     p.translate(tx * 4.0, ty * 3.0)                                      # the shield: nearer
-    # Phase 05.5: the old gilt shield is gone - a quiet rounded tile (the app mark's shape) with one hairline and a lit top edge
+    # the old gilt shield is gone - a quiet rounded tile (the app mark's shape) with one hairline and a lit top edge
     tile = QRectF(cx - s * .4, cy - s * .42, s * .8, s * .8)
     path = QPainterPath()
     path.addRoundedRect(tile, s * .21, s * .21)

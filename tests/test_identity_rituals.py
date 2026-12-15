@@ -437,7 +437,7 @@ def test_ambient_does_not_swallow_the_mouse(qtbot):
 
 def test_window_has_ambient_on_by_default_and_the_setting_toggles_it(win):
     setup_vault(win)
-    assert win.ambient.isVisible() and win.ambient.parent() is win.shell       # Phase 06.1: the light covers the whole room
+    assert win.ambient.isVisible() and win.ambient.parent() is win.shell       # the light covers the whole room
     win.set_pref("ambient", False)
     assert not win.ambient.isVisible()
     win.set_pref("ambient", True)

@@ -212,7 +212,7 @@ class TimeField(QAbstractButton):
         r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
         on = self.isEnabled()
         hot = on and (self.underMouse() or self.hasFocus() or (self.pop is not None and self.pop.isVisible()))
-        p.setBrush(QColor(pal.get("field_hi" if hot else "field", pal["panel"])))     # the form surface (Phase 06.6)
+        p.setBrush(QColor(pal.get("field_hi" if hot else "field", pal["panel"])))     # the form surface
         p.setPen(QPen(QColor(pal.get("focus", pal["accent"])), 1) if self.hasFocus() else
                  (QPen(QColor(pal["line"]), 1) if hot else Qt.PenStyle.NoPen))
         p.drawRoundedRect(r, min(10.0, r.height() / 2), min(10.0, r.height() / 2))

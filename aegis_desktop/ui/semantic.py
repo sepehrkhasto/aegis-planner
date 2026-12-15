@@ -92,7 +92,7 @@ NO_ALARM = {ALARM: 9}                               # a goal that holds the rose
 
 
 def goal_color(key: str, pal: dict, explicit: str | None = None) -> QColor:
-    """A goal's own hue, never the rose that looks like the overdue colour (Phase 06)."""
+    """A goal's own hue, never the rose that looks like the overdue colour."""
     n = slot_of(explicit) or (zlib.crc32((key or "").encode()) % SLOTS + 1)
     return slot_color(NO_ALARM.get(n, n), pal)
 

@@ -21,7 +21,7 @@ def test_signature_theme_is_default_and_the_brand_three_survive():
 
 
 def test_display_font_registers_and_metal_ramp(qapp):
-    assert brand.load_display_font() == "Inter"                       # Phase 05.5: the brand face
+    assert brand.load_display_font() == "Inter"                       # the brand face
     assert "Inter" in QFontDatabase.families()
     stops = brand.gilt_stops(theme.THEMES["noir"]["pal"])
     assert [round(p, 2) for p, _ in stops] == sorted(round(p, 2) for p, _ in stops)
@@ -39,7 +39,7 @@ def test_monogram_renders_crisply_at_every_size(qapp):
         c = img.pixelColor(s // 2, int(s * 0.60))
         assert c.alpha() > 200
     big = brand.render_mark(256, pal).toImage()
-    peak = big.pixelColor(128, int(256 * 0.5 - 256 * 0.56 * 0.30))   # Phase 05.5: the apex stroke near its peak is light
+    peak = big.pixelColor(128, int(256 * 0.5 - 256 * 0.56 * 0.30))   # the apex stroke near its peak is light
     assert peak.lightness() > 150 and big.pixelColor(128, 20).lightness() < 60
 
 
@@ -146,7 +146,7 @@ def test_old_default_themes_migrate_once_to_noir(win, tmp_path):
         assert got["palette"] == "noir" and got["brand_theme_v"] == 2
     p.write_text(json.dumps({"palette": "midnight", "brand_theme_v": 2}), encoding="utf-8")
     assert win._load_prefs()["palette"] == "midnight"             # a deliberate later choice is respected
-    for old, new in (("ocean", "midnight"), ("coffee", "noir"), ("sage-linen", "ivory"), ("aqua", "navy-snow")):   # Phase 06: 16 -> 6
+    for old, new in (("ocean", "midnight"), ("coffee", "noir"), ("sage-linen", "ivory"), ("aqua", "navy-snow")):   # 16 -> 6
         p.write_text(json.dumps({"palette": old, "brand_theme_v": 2}), encoding="utf-8")
         assert win._load_prefs()["palette"] == new
 

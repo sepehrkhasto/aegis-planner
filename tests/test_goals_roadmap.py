@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Phase 04.4b - goals as a roadmap: bars on a Jalali month axis, milestone steps, today line, open by click or keyboard."""
+"""Goals as a roadmap: bars on a Jalali month axis, milestone steps, today line, open by click or keyboard."""
 import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import datetime as dt

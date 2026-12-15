@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""«Overture»: the opening shown when the app starts. Phase 08 made it nothing but the brand background: the grid and a ring
+"""«Overture»: the opening shown when the app starts. It is nothing but the brand background: the grid and a ring
 of colour that runs through it (two rings, about a second and a half), then it melts into the sign-in room, which has the very
 same grid (same cells) and brings the mark and the wordmark in itself. No film, no mark drawing, no captions.
 

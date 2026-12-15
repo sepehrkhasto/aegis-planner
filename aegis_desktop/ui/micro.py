@@ -21,7 +21,7 @@ from PyQt6.QtWidgets import (QAbstractSpinBox, QComboBox, QFrame, QGraphicsEffec
 from .anim import MOTION
 from .fx_widgets import _fpal
 from .theme import rr
-from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language)
 
 # ================================================================== press ===
 _DOWN = 0.98
@@ -226,7 +226,7 @@ class _FocusRing(QWidget):
         if self.k <= 0.004:
             return
         pal = _fpal(self.host)
-        acc = QColor(pal.get("focus", pal["accent2"]))           # the focus token (Phase 06.4)
+        acc = QColor(pal.get("focus", pal["accent2"]))           # the focus token
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         r = QRectF(self.rect())

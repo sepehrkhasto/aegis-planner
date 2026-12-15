@@ -551,7 +551,7 @@ def test_scramble_label_settles_and_keeps_text(qtbot):
     wrapped = ScrambleLabel("x"); wrapped.setWordWrap(True); wrapped.replay(); assert not wrapped._run   # multi-line labels are left alone
 
 def test_page_titles_are_plain_and_the_brand_still_settles(win, qtbot):
-    """Phase 05: page titles no longer shuffle (motion only where a state changes); the brand wordmark keeps its moment."""
+    """page titles no longer shuffle (motion only where a state changes); the brand wordmark keeps its moment."""
     from aegis_desktop.ui.anim import ScrambleLabel
     setup_vault(win)
     win.show_page("tasks"); QApplication.processEvents()
@@ -638,7 +638,7 @@ def test_goal_rows_are_flat_with_a_ring_and_no_bar(win):
     win.changed()
     win.show_page("goals"); win.pages["goals"].refresh()
     card = next(w for w in win.pages["goals"].findChildren(GoalCard) if w.gid == g["id"])
-    assert card.flat and card.objectName() == "Row"                                     # Phase 4.4: a row, not a boxed card
+    assert card.flat and card.objectName() == "Row"                                     # a row, not a boxed card
     assert card.ring.compact              # the ring is the one progress mark
     assert card.ring.target == pytest.approx(2 / 5)                                     # 1 of 2 steps + 1 of 3 tasks
     assert "۱/۲ مرحله" in card.sub.text() and "۱/۳ تسک" in card.sub.text()             # one quiet line of facts

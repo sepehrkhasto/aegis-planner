@@ -18,7 +18,7 @@ THEME = [DEFAULT_THEME]
 
 
 def resolve(key) -> str:
-    """A saved theme key as it is today: retired keys (Phase 06: 16 themes -> 6) move to their successor, unknown ones to the default."""
+    """A saved theme key as it is today: retired keys (16 themes -> 6) move to their successor, unknown ones to the default."""
     key = RETIRED.get(key, key) if isinstance(key, str) else key
     return key if key in THEMES else DEFAULT_THEME
 
@@ -88,7 +88,7 @@ def load_font(app, point_size: int = 10) -> str:
     f.setStyleStrategy(QFont.StyleStrategy.PreferAntialias)
     app.setFont(f)
     from .brand import load_display_font
-    load_display_font()                                 # Inter: the brand's display face (Phase 05.5) (Latin only)
+    load_display_font()                                 # Inter: the brand's display face (Latin only)
     return family
 
 
@@ -138,7 +138,7 @@ def stylesheet(name: str) -> str:
     sb_hot = f"rgba({_m.red()},{_m.green()},{_m.blue()},0.80)"
     card_border = f"border: 1px solid {c['line']};"
     _dg = QColor(c["danger"])
-    danger_soft = f"rgba({_dg.red()},{_dg.green()},{_dg.blue()},0.10)"      # Phase 06.4: a destructive button is tinted, not outlined white
+    danger_soft = f"rgba({_dg.red()},{_dg.green()},{_dg.blue()},0.10)"      # a destructive button is tinted, not outlined white
     danger_edge = f"rgba({_dg.red()},{_dg.green()},{_dg.blue()},0.38)"
     danger_hover = f"rgba({_dg.red()},{_dg.green()},{_dg.blue()},0.18)"
     _ac = QColor(c["accent"])

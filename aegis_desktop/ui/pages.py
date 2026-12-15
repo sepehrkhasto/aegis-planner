@@ -38,7 +38,7 @@ from .system import BAR_H, ChipCombo, ChipToggle, ChoiceTabs, ColHead, page_head
 from .theme import AL_R, PALETTES
 from .theme import rr as _rad
 from .widgets import button, label, one_accent
-from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language)
 
 UR = Qt.ItemDataRole.UserRole
 
@@ -115,7 +115,7 @@ class TodayPage(Page):
         lay.setSpacing(14)
 
         from .today_kit import DayTimeline, GlowPanel
-        self.hero = GlowPanel(glow=True, radius=20)                # the page's first glow object (scarcity rule, Phase 03.3)
+        self.hero = GlowPanel(glow=True, radius=20)                # the page's first glow object (scarcity rule)
         hl = QVBoxLayout(self.hero)
         hl.setContentsMargins(26, 20, 26, 18)
         hl.setSpacing(10)
@@ -452,7 +452,7 @@ class TasksPage(Page):
         self.table.model().checkToggled.connect(self._check)
         self.table.model().titleEdited.connect(lambda tid, t: QTimer.singleShot(0, lambda: self._rename(tid, t)))
         self.bulk = QFrame()
-        self.bulk.setObjectName("FloatBar")                    # a floating action bar (Phase 06), not another bordered card
+        self.bulk.setObjectName("FloatBar")                    # a floating action bar, not another bordered card
         bl = QHBoxLayout(self.bulk)
         bl.setContentsMargins(14, 8, 10, 8)
         self.bulk_lb = label("", "")
@@ -697,7 +697,7 @@ class TasksPage(Page):
 # ============================================================ CALENDAR =====
 # ============================================================= KANBAN ======
 class KanbanCardDelegate(QStyledItemDelegate):
-    """Paints each kanban item as one card of the board (Phase 04.8): a raised surface with a hairline, the title, and one
+    """Paints each kanban item as one card of the board: a raised surface with a hairline, the title, and one
     quiet meta line (due date · category). Colour only for meaning: the task's own colour as a dot, a high priority as a
     small danger dot, an overdue date in the danger colour. No stripes, no chips.
     Roles: DisplayRole=title, UR+1=due text, UR+2=priority, UR+3=overdue?, UR+4=category label, UR+6=colour hex."""
@@ -942,7 +942,7 @@ class KanbanLane(QWidget):
 
 
 class KanbanPage(Page):
-    """The board (Phase 04.8, ideas studied in Butterfly and Linear): three lanes on the page, cards as the only raised
+    """The board: three lanes on the page, cards as the only raised
     objects, a «+» in each open lane's head for an inline quick add, an optional work-in-progress limit per lane (its count
     turns amber and the lane's edge warms when the lane is over it), and a landing line while a card is carried."""
     title = "کانبان"
@@ -1176,7 +1176,7 @@ def _scroll_area() -> tuple[QScrollArea, QVBoxLayout]:
     sc.setFrameShape(QFrame.Shape.NoFrame)
     sc.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
     inner = QWidget()
-    for w in (inner, sc.viewport()):                    # see-through, like the reading column (Phase 06)
+    for w in (inner, sc.viewport()):                    # see-through, like the reading column
         w.setObjectName("PageColumn")
     sc.setObjectName("PageScroll")
     box = QVBoxLayout(inner)
@@ -1599,7 +1599,7 @@ class FocusPage(Page):
 
 
 class LowDataCover(QLabel):
-    """Phase 14: with too little data a trend line only draws a cliff, so the chart is covered by one honest sentence."""
+    """with too little data a trend line only draws a cliff, so the chart is covered by one honest sentence."""
 
     def __init__(self, chart: QWidget):
         super().__init__(chart)
@@ -1832,7 +1832,7 @@ class ReportsPage(Page):
 
 # =============================================================== TRASH =====
 class TrashDelegate(QStyledItemDelegate):
-    """A trash entry as a ledger row (Phase 04.9): kind icon, name, «kind · deleted when · days left»; hairline between
+    """A trash entry as a ledger row: kind icon, name, «kind · deleted when · days left»; hairline between
     resting rows, the hover / selected surface instead of a box per row. The days left turn amber in the last week."""
     H = 58
     ICON = {"task": "tasks", "note": "notes", "habit": "habits", "goal": "goals"}

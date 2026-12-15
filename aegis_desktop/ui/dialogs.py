@@ -339,7 +339,7 @@ class TaskDialog(PageEditorMixin, SheetDialog):
         self._cards.addWidget(what_f, 1)
         cl.addLayout(self._cards)
         sub_f, sub = self.section("زیرتسک‌ها")
-        self.subs.setObjectName("FieldList")                 # a form well, like every other field (Phase 06.6)
+        self.subs.setObjectName("FieldList")                 # a form well, like every other field
         sub.addWidget(self.subs)
         sub.addLayout(subrow)
         cl.addWidget(sub_f)

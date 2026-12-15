@@ -28,7 +28,7 @@ from . import anim, theme
 from .combo_popup import paint_glass
 from .premium import alpha
 from .widgets import button, label
-from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language)
 
 
 @dataclasses.dataclass(frozen=True)

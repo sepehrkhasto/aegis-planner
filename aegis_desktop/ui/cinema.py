@@ -18,7 +18,7 @@ from .fx_widgets import _fpal
 from .parallax import Follower
 from .premium import BrandMark, mix
 from .theme import rr
-from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language)
 
 
 class GlowMark(QWidget):
@@ -95,7 +95,7 @@ class GlowMark(QWidget):
 
 
 class LockGlyph(QWidget):
-    """The sign-in lock (Phase 09): a small glass tile with a hairline shackle that closes with ``level`` (0 = open, 1 = shut),
+    """The sign-in lock: a small glass tile with a hairline shackle that closes with ``level`` (0 = open, 1 = shut),
     a keyhole that lights in the brand colour as it closes, and a soft ring of colour once it is shut."""
 
     def __init__(self, parent=None):

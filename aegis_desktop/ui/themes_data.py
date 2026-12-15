@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Aegis themes - the whole colour system. Each theme is a complete palette (there is no separate dark/light switch).
 
-Five themes (Phase 06 cut sixteen to six; 3.2 retired Sage Forest): three brand themes written by hand - ``noir`` (Aegis Noir, the default: deep cool
+Five themes (3.2 retired Sage Forest): three brand themes written by hand - ``noir`` (Aegis Noir, the default: deep cool
 near-black, neutral text, ONE restrained accent, brushed platinum), ``ivory`` (عاج, warm paper) and ``aegis-light`` (چینی,
 porcelain) - and two from curated four-colour palettes (``midnight``, ``navy-snow``): ``_make`` builds a complete theme from the four swatches and then *enforces* contrast
 (text on every surface, muted text, the ink on the accent, accent used as text) so no palette can ship unreadable.
@@ -106,10 +106,10 @@ def _complete(pal: dict) -> dict:
     ``faint`` - tertiary marks (separators, empty-state glyphs), kept at >= 3:1 on the panel."""
     dark = _lum(pal["bg"]) < 0.2
     pal.setdefault("hover", _mix(pal["panel"], pal["text"], 0.045 if dark else 0.035))
-    # ``focus`` - the keyboard-focus colour (Phase 06.4): between the visible edge and the accent, so focus is clear without
+    # ``focus`` - the keyboard-focus colour: between the visible edge and the accent, so focus is clear without
     #   a bright white frame on dark themes
     pal.setdefault("focus", _mix(pal.get("edge", pal["line"]), pal["accent2"], 0.55))
-    # ``field`` / ``field_hi`` - the form surface (Phase 06.6): a filled, borderless well one quiet step off the panel; its
+    # ``field`` / ``field_hi`` - the form surface: a filled, borderless well one quiet step off the panel; its
     #   hover / focused fill is one step more. Fields read as places to type, not as boxed rectangles.
     pal.setdefault("field", _mix(pal["panel"], pal["text"], 0.045 if dark else 0.035))
     pal.setdefault("field_hi", _mix(pal["panel"], pal["text"], 0.075 if dark else 0.02))
@@ -121,7 +121,7 @@ for _t in THEMES.values():
     _complete(_t["pal"])
 
 ORDER = ["noir", "midnight", "aegis-light", "ivory", "navy-snow"]      # five themes: two dark, three light (Sage Forest retired in 3.2)
-# themes retired in Phase 06 -> the closest one that stays (a saved preference moves over by itself)
+# retired themes -> the closest one that stays (a saved preference moves over by itself)
 RETIRED = {"deep-sea": "midnight", "coffee": "noir", "teal-night": "midnight", "slate": "midnight", "sunset": "noir",
            "ocean": "midnight", "mist": "ivory", "blush-dusk": "aegis-light", "aqua": "navy-snow", "sage-linen": "ivory",
            "sage-forest": "noir"}                                    # 3.2: the green theme was removed

@@ -4,5 +4,5 @@
 __version__ = "3.2.0"
 
 # GitHub "owner/name" of the public repository. Used only for the optional update check and the
-# "releases" link; `tools/set_repo.py` rewrites it.
+# "releases" link.
 REPO = "sepehrkhasto/aegis-planner"

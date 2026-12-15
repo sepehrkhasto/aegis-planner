@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Phase 05.5 (brand: apex mark, Inter wordmark, ring seal) and 06.6 (one form language for every field)."""
+"""Brand (apex mark, Inter wordmark, ring seal) and one form language for every field."""
 import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 

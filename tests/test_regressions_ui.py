@@ -109,7 +109,7 @@ def test_today_page_shows_completed_tasks_ticked_and_the_counts_agree(win, monke
 
 # ---------------------------------------------------------------------------------- Habits: wide heatmap ---
 def _hm(width):
-    import datetime as _dt                                               # a year of history: the grid spans the data (Phase 4.2)
+    import datetime as _dt                                               # a year of history: the grid spans the data
     log = {(_dt.date.today() - _dt.timedelta(days=k)).isoformat(): {"d": 1} for k in range(0, 380, 3)}
     h = HabitHeatmap([{"log": log}])
     h.resize(width, h.height())

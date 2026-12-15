@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Phase 07: the opening language - short doors, the nine-hue seam, the live grid in the focus room, the tour's progress line."""
+"""the opening language - short doors, the nine-hue seam, the live grid in the focus room, the tour's progress line."""
 from __future__ import annotations
 
 from aegis_desktop.ui import moments, sfx
@@ -65,7 +65,7 @@ def test_first_launch_full_then_double_speed_and_silent(win, qtbot, monkeypatch)
     win.overture.stop()
 
 
-# ---------------------------------------------------------------------------------- Phase 08: sign-in room, 3.0.0 ---
+# ---------------------------------------------------------------------------------- sign-in room, 3.0.0 ---
 def test_signin_room_uses_the_new_brand_not_the_particles(win):
     from aegis_desktop.ui.auth import AuthLockup
     a = win.auth

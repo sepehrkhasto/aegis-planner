@@ -496,7 +496,7 @@ def test_task_form_uses_time_field_and_saves_times(win, qtbot):
 
 
 def test_tasks_list_is_calm(win, qtbot):
-    """Phase 4.1: the status column shows up only when something is «در حال انجام»; the list stops growing at TABLE_MAX;
+    """the status column shows up only when something is «در حال انجام»; the list stops growing at TABLE_MAX;
     meta columns recede (muted) while the title keeps the text colour."""
     from PyQt6.QtCore import Qt
     from aegis_desktop.core import logic
@@ -521,7 +521,7 @@ def test_tasks_list_is_calm(win, qtbot):
 
 
 def test_habits_page_is_calm(win, qtbot):
-    """Phase 4.2: habit rows are flat, the year grid only appears once there is history and then spans the data, the
+    """habit rows are flat, the year grid only appears once there is history and then spans the data, the
     four figures are DayStat (no boxed tiles)."""
     import datetime as dt
     from aegis_desktop.core import logic
@@ -561,7 +561,7 @@ def test_icon_buttons_are_flat(qapp):
 
 
 def test_calendar_is_calm(win, qtbot):
-    """Phase 4.3: the month and the time grids sit on the page (no panel slab, no weekend slab, no heat wash), a task is a
+    """the month and the time grids sit on the page (no panel slab, no weekend slab, no heat wash), a task is a
     colour dot and a title with no wash at rest, the side column is a flat rail, its list has no hover actions (they cut
     every title to a stub), the agenda is flat rows and the print button is an icon."""
     from PyQt6.QtGui import QColor, QImage, QPainter
@@ -599,7 +599,7 @@ def test_calendar_is_calm(win, qtbot):
 
 
 def test_goals_page_is_calm(win, qtbot):
-    """Phase 4.4: the four figures are DayStat (no boxed tiles), each goal is a flat row with a compact ring, a closed goal
+    """the four figures are DayStat (no boxed tiles), each goal is a flat row with a compact ring, a closed goal
     is marked once (a badge), and an open one with a distant deadline carries no badge at all."""
     from aegis_desktop.core import logic
     from aegis_desktop.ui.premium import Chips, DayStat, GoalCard
@@ -639,7 +639,7 @@ def test_goal_row_warns_about_slipped_tasks_even_when_its_own_date_is_far(win, q
 
 
 def test_reports_page_is_calm(win, qtbot):
-    """Phase 4.5: the four figures are DayStat (no boxed tiles), no panel is a card, and the two charts that repeated
+    """the four figures are DayStat (no boxed tiles), no panel is a card, and the two charts that repeated
     another one (radar = weekday bars, priority donut = the small-multiples pie + the insights line) are gone."""
     from aegis_desktop.ui.premium import CardFrame, DayStat
     setup_vault(win)
@@ -652,7 +652,7 @@ def test_reports_page_is_calm(win, qtbot):
 
 
 def test_focus_page_is_calm(win, qtbot):
-    """Phase 4.6: the timer sits on the page (no card), the figures are DayStat, the side buttons are ghost icon buttons,
+    """the timer sits on the page (no card), the figures are DayStat, the side buttons are ghost icon buttons,
     and the dial draws twelve hour marks only (no 60-tick bezel, no pool of light)."""
     import inspect
     from aegis_desktop.ui.premium import CardFrame, DayStat, FocusDial

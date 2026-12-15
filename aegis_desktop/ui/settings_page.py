@@ -72,7 +72,7 @@ class SettingsPage(Page):
             inner = QWidget()
             cl = QVBoxLayout(inner)
             cl.setSpacing(14)
-            inner.setMaximumWidth(820)                          # Phase 14: a row never runs wider than the eye can follow
+            inner.setMaximumWidth(820)                          # a row never runs wider than the eye can follow
             sc.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
             sc.setWidget(inner)
             self.stack.addWidget(sc)

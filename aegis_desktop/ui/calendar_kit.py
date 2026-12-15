@@ -27,7 +27,7 @@ from .fx_widgets import _fpal, _mix
 from .premium import alpha
 from .theme import rr
 from .widgets import button
-from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language)
 
 STEP = 15                      # minutes: what a drag snaps to
 MIN_SPAN = 15                  # the shortest event a drag can make

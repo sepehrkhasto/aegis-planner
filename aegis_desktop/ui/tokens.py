@@ -38,7 +38,7 @@ READ_MAX = 920               # list-first pages (Today) centre their content in 
 RADIUS = {"sm": 6, "md": 10, "lg": 14, "xl": 20}
 
 # ---------------------------------------------------------------------------------------------------- motion ---
-# Motion language (Phase 05): ONE easing family (cubic - OutCubic to enter/settle, InOutCubic to move between two
+# Motion language: ONE easing family (cubic - OutCubic to enter/settle, InOutCubic to move between two
 # states, Linear only for continuous loops) and THREE durations. Rituals (vault doors, overture) keep their own time.
 MS_MICRO = 140               # hover, press, toggles, small state changes
 MS_PANEL = 220               # panels, popovers, list moves, page content

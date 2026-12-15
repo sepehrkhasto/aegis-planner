@@ -89,7 +89,7 @@ class PageEditorMixin:
         edit.setMinimumHeight(58)
 
     def section(self, title: str, hint: str = "", rule: bool = True):
-        """One part of the form (Phase 06.2): a quiet heading, an optional line of help, the fields - on the page, no box.
+        """One part of the form: a quiet heading, an optional line of help, the fields - on the page, no box.
         Sections are separated by a hairline, not by cards. Returns (widget, layout)."""
         w = QWidget()
         w.setObjectName("EdSection")

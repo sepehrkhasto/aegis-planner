@@ -1,4 +1,4 @@
-"""Phases 14-16: low-data cover on the trend chart, the what's-new card, the «trust» demonstration in Settings."""
+"""low-data cover on the trend chart, the what's-new card, the «trust» demonstration in Settings."""
 from PyQt6.QtWidgets import QApplication
 
 from aegis_desktop.ui import trust, whatsnew

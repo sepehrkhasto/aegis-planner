@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Phases 06.1-06.5: floating glass sidebar, editors on the page, quiet settings, feedback in theme roles, honest curves."""
+"""Floating glass sidebar, editors on the page, quiet settings, feedback in theme roles, honest curves."""
 import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 

@@ -124,7 +124,7 @@ class PathLabel(QLabel):
 
 
 def label(text: str = "", name: str = "", wrap: bool = False) -> QLabel:
-    lb = QLabel(text)                            # page titles no longer shuffle (Phase 05): motion only where a state changes
+    lb = QLabel(text)                            # page titles no longer shuffle: motion only where a state changes
     if name:
         lb.setObjectName(name)
     lb.setWordWrap(wrap)

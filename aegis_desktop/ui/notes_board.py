@@ -21,7 +21,7 @@ from .theme import AL_R
 from .theme import rr as _rad
 from . import icons
 from .theme import PALETTES
-from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language)
 
 # name -> (label, accent, light bg, dark tint)
 VARIANTS: dict[str, tuple[str, str, str, str]] = {
@@ -781,7 +781,7 @@ class PaperFrame(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
-        if self.fill is None or self.fill.alpha() == 0:                # Phase 12: the page is no card - no frame, no fill
+        if self.fill is None or self.fill.alpha() == 0:                # the page is no card - no frame, no fill
             return
         p.setBrush(self.fill)                                          # only a note with its own colour gets a quiet tint
         p.setPen(Qt.PenStyle.NoPen)

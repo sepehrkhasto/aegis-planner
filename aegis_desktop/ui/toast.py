@@ -14,7 +14,7 @@ from .anim import MOTION
 from .fx_widgets import _Anim, _fpal
 from .premium import alpha, mix
 from .theme import AL_L, AL_R, rr
-from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language)
 
 # kind -> (icon, tile colour top, tile colour bottom, default title)
 KINDS: dict[str, tuple[str, str, str, str]] = {
@@ -25,7 +25,7 @@ KINDS: dict[str, tuple[str, str, str, str]] = {
     "success": ("check", "#3ddc84", "#16a34a", "انجام شد"),
 }
 
-TONE = {"reminder": "hi", "alert": "warn", "info": "acc_text", "focus": "accent2", "success": "ok"}   # Phase 06.4: theme roles
+TONE = {"reminder": "hi", "alert": "warn", "info": "acc_text", "focus": "accent2", "success": "ok"}   # theme roles
 
 
 def tone(kind: str, pal: dict) -> QColor:

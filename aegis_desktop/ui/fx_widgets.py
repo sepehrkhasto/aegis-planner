@@ -7,7 +7,7 @@ search glow, which start their timer only while visible/focused.
 """
 from __future__ import annotations
 
-from .tokens import snap_ms  # noqa: E402  (motion language, Phase 05)
+from .tokens import snap_ms  # noqa: E402  (motion language)
 
 import math
 
@@ -974,7 +974,7 @@ class Combo(QComboBox):
         h = self._hov.value if self.isEnabled() else 0.0
         focus = self.hasFocus() or self._pop is not None
         flt = self.is_filtering() and self.isEnabled()
-        # the form surface (Phase 06.6): a filled well; the edge only appears on hover, focus or an active filter
+        # the form surface: a filled well; the edge only appears on hover, focus or an active filter
         edge = QColor(pal.get("focus", pal["accent2"])) if focus else (
             _mix(QColor(pal["line"]), QColor(pal["accent2"]), 0.55) if flt else QColor(pal["line"]))
         if not (focus or flt):

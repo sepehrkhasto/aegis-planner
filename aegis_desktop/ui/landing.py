@@ -18,7 +18,7 @@ from PyQt6.QtWidgets import QApplication, QFrame, QWidget
 from .theme import AL_R
 from .theme import rr as _rad
 from .theme import PALETTES
-from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language)
 
 
 
@@ -62,7 +62,7 @@ class ParticleText(QWidget):
         p = QPainter(img)
         p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
         from .brand import display_font
-        f = display_font(20)                                   # Inter Medium: the brand display (Phase 05.5) caps
+        f = display_font(20)                                   # Inter Medium: the brand display caps
         size = int(min(h * 0.86, w * 0.9 / max(1, len(self.text)) * 1.5))
         f.setPixelSize(max(20, size))
         f.setLetterSpacing(QFont.SpacingType.PercentageSpacing, 118)
@@ -226,7 +226,7 @@ class BorderGlow(QFrame):
         r = QRectF(self.rect()).adjusted(1, 1, -1, -1)
         dark = QColor(pal["bg"]).lightness() < 128
         rad = min(self.radius, _rad(self.radius * 0.9))
-        glass = QColor(pal["panel"])                     # Phase 09: glass - the grid runs faintly under the card
+        glass = QColor(pal["panel"])                     # glass - the grid runs faintly under the card
         glass.setAlphaF(0.80 if dark else 0.88)
         p.setPen(QPen(QColor(pal["line"]), 1))
         p.setBrush(glass)

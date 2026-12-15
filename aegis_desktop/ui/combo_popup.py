@@ -15,7 +15,7 @@ from PyQt6.QtWidgets import QWidget
 from . import anim
 from .fx_widgets import _fpal, _mix
 from .theme import AL_R, rr
-from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language)
 
 
 def paint_glass(p: QPainter, r: QRectF, pal: dict, rad: float) -> bool:

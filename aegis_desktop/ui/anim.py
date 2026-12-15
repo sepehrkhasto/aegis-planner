@@ -24,7 +24,7 @@ from PyQt6.QtGui import (QColor, QFont, QFontMetrics, QGuiApplication, QPainter,
 from PyQt6.QtWidgets import QFrame, QGraphicsEffect, QLabel, QPushButton, QStyle, QWidget
 
 from ..core.jalali import fa
-from .tokens import MS_LARGE  # noqa: E402  (motion language, Phase 05)
+from .tokens import MS_LARGE  # noqa: E402  (motion language)
 from .fx_widgets import _Anim, _fpal
 
 _BACK = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")

@@ -16,7 +16,7 @@ from .ambient import greeting
 from .anim import MOTION
 from .fx_widgets import _fpal
 from .theme import AL_R
-from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language)
 
 PREF_ON, PREF_DATE = "day_ritual", "day_ritual_date"
 

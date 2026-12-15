@@ -80,8 +80,4 @@ The application, the installer and the uninstaller are then signed. Never commit
 
 ## Repository address
 
-The update check and the links in the documentation use `sepehrkhasto/aegis-planner`. Replace it with your own with:
-
-```bash
-python tools/set_repo.py YOUR_USERNAME            # or YOUR_USERNAME/your-repo-name
-```
+The update check and the links in the documentation use `sepehrkhasto/aegis-planner`. If you fork the project, change `REPO` in `aegis_desktop/__init__.py` and the links in the documentation.

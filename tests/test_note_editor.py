@@ -1,4 +1,4 @@
-"""Phase 17: the note editor is a rich-text widget that still saves plain text."""
+"""the note editor is a rich-text widget that still saves plain text."""
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QTextBlockFormat
 from PyQt6.QtWidgets import QTextEdit

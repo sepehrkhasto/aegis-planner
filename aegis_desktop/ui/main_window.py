@@ -45,7 +45,7 @@ from .lazypages import LazyPages
 from .voice import VOICE
 from .nav import CommandHint, NavButton, NavIndicator, SideFrame, SideToggle
 from .theme_dots import ThemeDots
-from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language)
 
 
 class ActivityFilter(QObject):
@@ -605,7 +605,7 @@ class MainWindow(QMainWindow):
         names = QVBoxLayout(names_w)
         names.setContentsMargins(0, 0, 0, 0)
         names.setSpacing(2)
-        b = ScrambleLabel("AEGIS")                          # Phase 05.5: the wordmark - Inter, open tracking
+        b = ScrambleLabel("AEGIS")                          # the wordmark - Inter, open tracking
         self._brand_lb = b
         b.setObjectName("Brand")
         sub = QLabel("آفلاین · رمزنگاری‌شده")
@@ -640,7 +640,7 @@ class MainWindow(QMainWindow):
             btn.shortcut = f"Ctrl+{i + 1}" if i < 9 else ""
             btn.setToolTip(btn.shortcut)
             btn.clicked.connect(lambda _=False, k=key: self.show_page(k))
-            if key in ("notes", "reports"):                     # Phase 09: three groups - daily, knowledge and growth, review
+            if key in ("notes", "reports"):                     # three groups - daily, knowledge and growth, review
                 g2 = QLabel("دانش و رشد" if key == "notes" else "مرور")
                 g2.setObjectName("GroupLabel")
                 g2.setFixedHeight(20)
@@ -678,13 +678,13 @@ class MainWindow(QMainWindow):
         cl.setSpacing(0)
         cl.addWidget(self.stack, 1)
         from .nav import SideDock
-        self.side_dock = SideDock(self.side)                 # the sidebar floats off the window edge (Phase 06.1)
+        self.side_dock = SideDock(self.side)                 # the sidebar floats off the window edge
         sh.addWidget(self.side_dock)     # RTL: first item sits on the right, like the web app
         sh.addWidget(content, 1)
         self._apply_side_compact(bool(self.prefs.get("side_compact", False)))
         self.root.addWidget(self.shell)
         from .ambient import AmbientLight
-        self.ambient = AmbientLight(self.shell)          # the room light follows the clock - over the whole room, under nothing (Phase 06.1)
+        self.ambient = AmbientLight(self.shell)          # the room light follows the clock - over the whole room, under nothing
         self.ambient.enable(bool(self.prefs.get("ambient", True)))
         from .sunphase import SunWatcher
         self.sun = SunWatcher(self._sun_changed, self)
@@ -794,7 +794,7 @@ class MainWindow(QMainWindow):
             return {}
         if not isinstance(prefs, dict):
             return {}
-        if prefs.get("palette") in theme.RETIRED:                 # Phase 06: sixteen themes became six - move to the closest one
+        if prefs.get("palette") in theme.RETIRED:                 # sixteen themes became six - move to the closest one
             prefs["palette"] = theme.RETIRED[prefs["palette"]]
             try:
                 _atomic_write(self.prefs_path, json.dumps(prefs, ensure_ascii=False, indent=1))
@@ -1005,7 +1005,7 @@ class MainWindow(QMainWindow):
         """A page built lazily after unlock still gets what ``_on_unlocked`` gives the rest: quiet scrollbars, wheel glide,
         and accessible names on icon-only buttons."""
         self.stack.addWidget(page)
-        if _key not in ("notes", "focus", "today"):            # Phase 09: the brand grid sits behind every page (those three have their own)
+        if _key not in ("notes", "focus", "today"):            # the brand grid sits behind every page (those three have their own)
             from .grid_glow import GridBackdrop
             GridBackdrop(page)
             from PyQt6.QtWidgets import QScrollArea

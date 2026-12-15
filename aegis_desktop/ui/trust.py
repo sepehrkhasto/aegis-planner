@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""«اعتماد»: a small live demonstration of what is written and what is stored (Settings, Phase 16).
+"""«اعتماد»: a small live demonstration of what is written and what is stored (Settings).
 
 On the right (reading side) the person types a line; on the left the same line as it would be on disk: the nonce, the
 AES-256-GCM ciphertext and the authentication tag, as hex. The demo key is random, made in memory for this widget and

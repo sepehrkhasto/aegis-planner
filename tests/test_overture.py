@@ -36,7 +36,7 @@ def test_renders_at_odd_sizes(ov):
 
 
 def test_film_is_only_the_brand_background(ov):
-    assert overture.T_CTA <= 2.0 and overture.T_TOTAL <= 2.5                   # Phase 08: a second and a half of colour, nothing else
+    assert overture.T_CTA <= 2.0 and overture.T_TOTAL <= 2.5                   # a second and a half of colour, nothing else
     assert len(overture.SHOTS) == 1 and overture.SHOTS[0][2] == overture.T_CTA
     assert overture.CUTS == ()
     for gone in ("_paint_mark", "_paint_lockup", "_stroke_apex", "_paint_caption"):

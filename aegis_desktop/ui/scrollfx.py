@@ -8,7 +8,7 @@ from PyQt6.QtCore import QEasingCurve, QEvent, QObject, Qt, QTimer, QVariantAnim
 from PyQt6.QtWidgets import QAbstractItemView, QAbstractScrollArea, QScrollArea, QScrollBar, QWidget
 
 from .anim import MOTION
-from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language, Phase 05)
+from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language)
 
 HOLD_MS = 800
 

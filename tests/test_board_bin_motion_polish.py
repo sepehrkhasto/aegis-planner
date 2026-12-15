@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Phases 04.8 (kanban), 04.9 (settings + trash), 05 (motion language), 06 (final polish) and the interactive grid."""
+"""Kanban board, settings and trash, the motion language, and the interactive grid."""
 import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import datetime as dt
@@ -265,7 +265,7 @@ def test_ticked_persian_items_line_up_with_unticked_ones(qtbot):
     e.setPlainText("- [x] خرید نان\n- [ ] شیر و پنیر")
     QTest.qWait(30)
     doc = e.document()
-    assert all(doc.findBlockByNumber(i).blockFormat().layoutDirection() == Qt.LayoutDirection.RightToLeft for i in (0, 1))   # Phase 17: per paragraph
+    assert all(doc.findBlockByNumber(i).blockFormat().layoutDirection() == Qt.LayoutDirection.RightToLeft for i in (0, 1))   # per paragraph
 
     def start_x(block_no):
         c = QTextCursor(doc.findBlockByNumber(block_no))

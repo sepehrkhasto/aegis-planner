@@ -1,4 +1,4 @@
-"""Phase 09: random-colour grid, GridBackdrop behind pages, the glass lock, grouped sidebar."""
+"""random-colour grid, GridBackdrop behind pages, the glass lock, grouped sidebar."""
 from tests.test_gui import win  # noqa: F401  (fixture)
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QWidget

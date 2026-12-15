@@ -304,7 +304,7 @@ def test_sweep_path_is_closed_and_paints(qtbot):
 
 # ---------------------------------------------------------------------------------------- 6: switch ---
 def test_switch_glides_on_the_one_easing_family_and_settles(qtbot):
-    """Phase 05: one easing family (cubic) - the switch no longer overshoots; it glides and lands exactly."""
+    """one easing family (cubic) - the switch no longer overshoots; it glides and lands exactly."""
     from aegis_desktop.ui.backup_ui import Switch
     s = Switch(); qtbot.addWidget(s); s.show()
     peak = 0.0

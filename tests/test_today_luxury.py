@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Phase 03.3 - the Today page's luxury pass: hero panel, habit chips, vertical day timeline."""
+"""The Today page: hero panel, habit chips, vertical day timeline."""
 import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import datetime as dt

@@ -744,7 +744,7 @@ class WeekStrip(QWidget):
         self._hover = -1
 
     def set_compact(self, on: bool) -> None:
-        """Narrow rows (Phase 06): seven smaller dots without the day letters, so the strip stops dominating the row."""
+        """Narrow rows: seven smaller dots without the day letters, so the strip stops dominating the row."""
         if on == self.compact:
             return
         self.compact = on
@@ -1723,7 +1723,7 @@ def _strong_dir(text: str) -> int:
 
 
 def note_direction(text: str) -> Qt.LayoutDirection:
-    """The direction the note editor lays its lines out in (Phase 06 fix).
+    """The direction the note editor lays its lines out in.
 
     Qt's plain-text layout picks a paragraph's direction from its first strong character - and the «x» of a ticked
     checklist line («- [x] خرید») is a Latin letter, so a ticked Persian item flipped to left-to-right while its unticked
@@ -1751,7 +1751,7 @@ class NoteEditor(QTextEdit):
     that sweeps across when it appears (and again whenever a note is opened). While no note is selected (widget
     disabled) it shows a friendly illustration.
 
-    Phase 17: a ``QTextEdit`` (rich-text capable) that still stores PLAIN text: ``toPlainText()`` is exactly what is saved, so
+    a ``QTextEdit`` (rich-text capable) that still stores PLAIN text: ``toPlainText()`` is exactly what is saved, so
     notes written before keep opening. What the rich document adds is presentation per paragraph: a generous line height
     (1.9 for Persian reading), and its own direction and alignment taken from its first strong character, so an English line
     inside a Persian note runs left-to-right and sits on the left."""
@@ -1850,7 +1850,7 @@ class NoteEditor(QTextEdit):
         return marker_color(_fpal(self.parentWidget() or self))
 
     def sync_direction(self) -> None:
-        """Kept for callers: since Phase 17 every paragraph takes its own direction (``format_blocks``)."""
+        """Kept for callers: every paragraph takes its own direction (``format_blocks``)."""
         self.format_blocks()
 
     def _dim_delimiters(self) -> None:

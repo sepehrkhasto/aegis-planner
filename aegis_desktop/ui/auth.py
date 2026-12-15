@@ -202,7 +202,7 @@ class AuthScreen(QWidget):
         outer = QVBoxLayout(inner)
         outer.setContentsMargins(0, 8, 0, 24)
         outer.addStretch(1)
-        self.mark = self.hero = AuthLockup()                      # Phase 08: the apex tile, «AEGIS» in Inter, the nine-hue hairline
+        self.mark = self.hero = AuthLockup()                      # the apex tile, «AEGIS» in Inter, the nine-hue hairline
         outer.addWidget(self.mark)
         outer.setSpacing(0)
         outer.addSpacing(14)

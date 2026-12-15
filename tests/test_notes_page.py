@@ -1,4 +1,4 @@
-"""Phase 12: the notes page - no big title, flat page, first-line titles, empty notes dropped, writing mode, floating bar."""
+"""the notes page - no big title, flat page, first-line titles, empty notes dropped, writing mode, floating bar."""
 from PyQt6.QtWidgets import QApplication
 
 from aegis_desktop.core import logic

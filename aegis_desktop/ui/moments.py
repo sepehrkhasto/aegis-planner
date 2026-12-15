@@ -9,7 +9,7 @@ from PyQt6.QtWidgets import QWidget
 from .anim import MOTION
 from .fx_widgets import _fpal
 from .theme import rr
-from .tokens import MS_SEAL  # noqa: E402  (motion language, Phase 05)
+from .tokens import MS_SEAL  # noqa: E402  (motion language)
 
 
 
@@ -247,7 +247,7 @@ class _Seal(_Overlay):
     R = 66.0
 
     def __init__(self, host: QWidget):
-        super().__init__(host, MS_SEAL, QEasingCurve.Type.Linear)     # about one second (Phase 05)
+        super().__init__(host, MS_SEAL, QEasingCurve.Type.Linear)     # about one second
 
     def paintEvent(self, _e) -> None:  # noqa: N802
         from . import brand
