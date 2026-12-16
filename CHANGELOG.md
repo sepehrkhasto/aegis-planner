@@ -4,7 +4,7 @@ All notable changes. Versions follow `MAJOR.MINOR.PATCH`.
 
 ## 3.2.0
 
-The security release; the vault format stays compatible.
+The security release. Existing vaults are upgraded on first unlock; the upgrade is one way (see below).
 
 - Key derivation is now **Argon2id** (RFC 9106: 64 MiB, 3 passes, 4 lanes), memory-hard, so guessing a password on a GPU or ASIC stays expensive. Requires `cryptography>=44`.
 - Vaults made with PBKDF2-SHA256 still open and are re-wrapped with Argon2id on their first successful unlock: same data key, same data, a new key envelope; backups that share the data key get the same envelope. A failed upgrade never blocks unlocking and is retried next time.
@@ -21,7 +21,7 @@ The security release; the vault format stays compatible.
 
 The polish release; vault format, encryption and persistence are unchanged.
 
-- Rich note editor: 1.9 line height, every paragraph takes its own direction and alignment (an English line inside a Persian note runs left-to-right and sits on the left, the «lpic one :» problem). Notes are still stored as plain text, so every older note opens unchanged.
+- Rich note editor: 1.9 line height, every paragraph takes its own direction and alignment (an English line inside a Persian note runs left-to-right and sits on the left). Notes are still stored as plain text, so every older note opens unchanged.
 - Colourful pointer-lit grid (random colours) behind the pages, on the sign-in screen and in empty states.
 - New sign-in screen: glass card, modern lock tile. Opening is only the colour-ring background.
 - «What's new» page redesigned; Settings gets a «trust» section that shows what you type next to what is stored (encrypted).
@@ -41,10 +41,10 @@ The design release. The whole interface was rebuilt on one design system; vault 
 ## 2.11.10
 
 - Goals and habits open in a full page, like tasks (`Ctrl+Enter` saves; unsaved changes are confirmed).
-- New time picker (hour/minute grid, 5‑minute step, mouse wheel and keyboard) replaces the old time boxes.
+- New time picker (hour/minute grid, 5-minute step, mouse wheel and keyboard) replaces the old time boxes.
 - Optional update check (Settings → About), **off by default**; once a day it asks the public GitHub API for the latest version tag. No vault data is sent.
-- Released as free software under GPL‑3.0‑or‑later; added README, SECURITY, CONTRIBUTING, build guide and CI workflows.
-- Code audit fixes: out‑of‑range years in quick add, “12:30 شب”, recurring task with an invalid stored date, duplicate IDs when migrating legacy notes, damaged‑backup handling on restore, pinned‑backup name collision, malformed certificate dates, export to a read‑only location.
+- Released as free software under GPL-3.0-or-later; added README, SECURITY, CONTRIBUTING, build guide and CI workflows.
+- Code audit fixes: out-of-range years in quick add, “12:30 شب”, recurring task with an invalid stored date, duplicate IDs when migrating legacy notes, damaged-backup handling on restore, pinned-backup name collision, malformed certificate dates, export to a read-only location.
 
 ## 2.5.0
 
@@ -56,7 +56,7 @@ The design release. The whole interface was rebuilt on one design system; vault 
 
 ## 2.0 – 2.3
 
-- Data‑key rotation on password change, recurring‑task horizon, background saving for large vaults, calendar printing, cinematic opening, sixteen themes, sunset‑aware automatic theme.
+- Data-key rotation on password change, recurring-task horizon, background saving for large vaults, calendar printing, cinematic opening, sixteen themes, sunset-aware automatic theme.
 
 ## 1.x
 

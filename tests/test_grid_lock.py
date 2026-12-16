@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """random-colour grid, GridBackdrop behind pages, the glass lock, grouped sidebar."""
 from tests.test_gui import win  # noqa: F401  (fixture)
 from PyQt6.QtCore import Qt

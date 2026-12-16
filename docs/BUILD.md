@@ -17,9 +17,9 @@ python run_aegis.py
 
 Use `--data-dir "D:\TestData"` to keep a development vault away from your real one.
 
-## One‑click build
+## One-click build
 
-Double‑click `build_windows.bat`. It creates `.venv`, installs `requirements-dev.txt`, optionally runs the tests (`set RUN_TESTS=1`), builds the application with PyInstaller, then builds the installer with Inno Setup.
+Double-click `build_windows.bat`. It creates `.venv`, installs `requirements-dev.txt`, optionally runs the tests (`set RUN_TESTS=1`), builds the application with PyInstaller, then builds the installer with Inno Setup.
 
 Results:
 

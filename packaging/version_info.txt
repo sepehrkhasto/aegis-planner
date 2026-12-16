@@ -18,7 +18,7 @@ VSVersionInfo(
          StringStruct('FileDescription', 'Aegis Planner - encrypted offline planner'),
          StringStruct('FileVersion', '3.2.0.0'),
          StringStruct('InternalName', 'AegisPlanner'),
-         StringStruct('LegalCopyright', 'Copyright (c) Aegis Planner'),
+         StringStruct('LegalCopyright', 'Copyright (c) Sepehr Khasto'),
          StringStruct('OriginalFilename', 'AegisPlanner.exe'),
          StringStruct('ProductName', 'Aegis Planner'),
          StringStruct('ProductVersion', '3.2.0.0')])

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """the note editor is a rich-text widget that still saves plain text."""
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QTextBlockFormat

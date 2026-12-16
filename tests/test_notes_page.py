@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """the notes page - no big title, flat page, first-line titles, empty notes dropped, writing mode, floating bar."""
 from PyQt6.QtWidgets import QApplication
 

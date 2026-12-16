@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """low-data cover on the trend chart, the what's-new card, the «trust» demonstration in Settings."""
 from PyQt6.QtWidgets import QApplication
 
