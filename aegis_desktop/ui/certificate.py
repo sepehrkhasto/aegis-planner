@@ -64,7 +64,7 @@ def paint_shell(p: QPainter, pal: dict, tilt: tuple = (0.0, 0.0), center: tuple 
     rosette on the far layer. Draws on the 720x450 canvas; the caller scales the painter."""
     p.save()
     tx, ty = tilt
-    bg, acc, a2 = QColor(pal["bg"]), QColor(pal["accent"]), QColor(pal["accent2"])
+    bg, acc = QColor(pal["bg"]), QColor(pal["accent"])
     dark = bg.lightness() < 128
     card = QRectF(0, 0, W, H)
     body = QPainterPath()

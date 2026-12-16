@@ -12,7 +12,7 @@ from aegis_desktop.ui.main_window import Palette
 from test_gui import setup_vault, win  # noqa: F401
 
 
-# ------------------------------------------------------------------------------------------------ M1 frame ---
+# ------------------------------------------------------------------------------------------------ frame ---
 def test_frame_attrs_follow_palette():
     pal = theme.PALETTES["dark"]
     attrs = dict(winchrome.frame_attrs(pal, True))
@@ -40,7 +40,7 @@ def test_apply_to_calls_dwm_and_survives_failures():
     assert winchrome.apply_to(Bad(), 1, theme.PALETTES["dark"], True) == 4      # one unsupported attribute fails alone
 
 
-# ------------------------------------------------------------------------------------------- M2 watch face ---
+# ------------------------------------------------------------------------------------------- watch face ---
 def test_focus_dial_paints_all_states(win):
     setup_vault(win)
     win.show_page("focus"); QTest.qWait(120)
@@ -64,7 +64,7 @@ def test_focus_dial_time_is_latin_and_stable_width(win):
     assert a != b
 
 
-# --------------------------------------------------------------------------------------------- M3 charts ---
+# --------------------------------------------------------------------------------------------- charts ---
 def _move(w, x, y):
     pt = QPointF(x, y)
     w.window().windowHandle()
@@ -143,7 +143,7 @@ def test_today_figures_are_quiet_and_count_the_vault(win):
     assert tl["done"].height() == 56 and not tl["done"].grab().isNull()
 
 
-# --------------------------------------------------------------------------------------------- M4 palette ---
+# --------------------------------------------------------------------------------------------- palette ---
 def _kinds(p):
     return [(p.list.item(i).data(0x100)[0], p.list.item(i).text()) for i in range(p.list.count())]
 

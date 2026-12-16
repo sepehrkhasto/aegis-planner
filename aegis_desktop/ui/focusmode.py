@@ -18,7 +18,7 @@ from ..core.jalali import fa
 from .anim import MOTION
 from .fx_widgets import IconToolButton, _fpal
 from .premium import RoundButton, mix
-from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language)
+from .tokens import MS_LARGE
 
 
 def pick_tasks(vault: dict) -> list[dict]:

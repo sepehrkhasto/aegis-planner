@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Local encrypted vault file: create / unlock / save / backup / export / import.
 
-Everything lives in one JSON file (``vault.aegis``) that has the same fields as
-the web app's ``securevault1`` export bundle, plus an optional ``recovery``
-block. No network access happens anywhere in this module.
+Everything lives in one JSON file (``vault.aegis``) in the ``securevault1`` bundle
+format, with an optional ``recovery`` block. No network access happens anywhere in this module.
 """
 from __future__ import annotations
 
@@ -171,7 +170,7 @@ def _valid_due(d) -> bool:
 
 def normalize(v) -> dict:
     """Guarantee the known shape, keep every unknown key (forward compatible
-    with newer web versions), and run the same one-way migrations as the web app.
+    with newer versions), and run the one-way migrations for older vaults.
 
     Structural hardening: a collection that is not a list becomes an empty one, entries that are not objects are
     dropped and entries without a usable id get one - so a damaged or foreign file can never crash a page later."""
@@ -883,7 +882,7 @@ class VaultStore:
     # ---- export / import -------------------------------------------------
     @_locked
     def export_bundle(self, dest: Path | str) -> Path:
-        """Write a fully encrypted, web-compatible ``securevault1`` bundle."""
+        """Write a fully encrypted ``securevault1`` bundle."""
         if not self.is_unlocked:
             raise VaultError("ولت قفل است.")
         if self.dirty:

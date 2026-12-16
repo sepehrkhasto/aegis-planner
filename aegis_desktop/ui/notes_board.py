@@ -21,7 +21,7 @@ from .theme import AL_R
 from .theme import rr as _rad
 from . import icons
 from .theme import PALETTES
-from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language)
+from .tokens import MS_MICRO, MS_PANEL
 
 # name -> (label, accent, light bg, dark tint)
 VARIANTS: dict[str, tuple[str, str, str, str]] = {

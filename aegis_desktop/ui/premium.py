@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Premium, custom-painted building blocks shared by the Habits and Goals pages.
+"""Custom-painted building blocks shared by the Habits and Goals pages.
 
 Everything here reads the live palette at paint time (``_fpal``), scales radii with the active theme (``rr``) and only
 repaints while animating, so it stays cheap and follows all 29 colour themes.
@@ -1676,7 +1676,7 @@ class _Badge(QWidget):
 
 
 def dialog_head(icon: str, title: str, sub: str = "", tone: str = "accent") -> QWidget:
-    """Premium dialog header: soft icon badge + title + one-line subtitle + hairline."""
+    """Dialog header: soft icon badge + title + one-line subtitle + hairline."""
     w = QWidget()
     v = QVBoxLayout(w)
     v.setContentsMargins(0, 0, 0, 0)
@@ -2080,7 +2080,7 @@ class BrandMark(QWidget):
 
 
 def pmenu(parent: QWidget, pal: dict, entries) -> "QMenu":
-    """Premium context menu. entries: (icon, text, slot, danger) tuples; None inserts a separator."""
+    """Context menu. entries: (icon, text, slot, danger) tuples; None inserts a separator."""
     m = style_menu(QMenu(parent))
     m.aboutToHide.connect(m.deleteLater)                # one right-click, one menu: never a hidden one left on the page
     for ent in entries:
@@ -2095,7 +2095,7 @@ def pmenu(parent: QWidget, pal: dict, entries) -> "QMenu":
 
 
 def style_menu(m: "QMenu") -> "QMenu":
-    """Rounded, frameless popup so every menu in the app shares one premium look."""
+    """Rounded, frameless popup so every menu in the app shares one look."""
     m.setWindowFlags(m.windowFlags() | Qt.WindowType.FramelessWindowHint | Qt.WindowType.NoDropShadowWindowHint)
     m.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
     return m

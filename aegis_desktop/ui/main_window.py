@@ -45,7 +45,7 @@ from .lazypages import LazyPages
 from .voice import VOICE
 from .nav import CommandHint, NavButton, NavIndicator, SideFrame, SideToggle
 from .theme_dots import ThemeDots
-from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language)
+from .tokens import MS_PANEL
 
 
 class ActivityFilter(QObject):
@@ -679,7 +679,7 @@ class MainWindow(QMainWindow):
         cl.addWidget(self.stack, 1)
         from .nav import SideDock
         self.side_dock = SideDock(self.side)                 # the sidebar floats off the window edge
-        sh.addWidget(self.side_dock)     # RTL: first item sits on the right, like the web app
+        sh.addWidget(self.side_dock)     # RTL: first item sits on the right
         sh.addWidget(content, 1)
         self._apply_side_compact(bool(self.prefs.get("side_compact", False)))
         self.root.addWidget(self.shell)
@@ -761,7 +761,7 @@ class MainWindow(QMainWindow):
 
     # ------------------------------------------------------------ overture ---
     def show_overture(self) -> None:
-        """The cinematic opening: shown on launch (pref «overture»), before the password form."""
+        """The opening animation: shown on launch (pref «overture»), before the password form."""
         from . import sfx
         first = not self.prefs.get("overture_seen", False)                           # full film once; later launches play it twice as fast, silent
         self.overture.speed = 1.0 if first else 2.0

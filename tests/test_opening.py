@@ -65,7 +65,7 @@ def test_first_launch_full_then_double_speed_and_silent(win, qtbot, monkeypatch)
     win.overture.stop()
 
 
-# ---------------------------------------------------------------------------------- sign-in room, 3.0.0 ---
+# ---------------------------------------------------------------------------------- sign-in room ---
 def test_signin_room_uses_the_new_brand_not_the_particles(win):
     from aegis_desktop.ui.auth import AuthLockup
     a = win.auth

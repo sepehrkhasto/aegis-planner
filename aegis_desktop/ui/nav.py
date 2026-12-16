@@ -25,7 +25,7 @@ from .anim import MOTION
 from .fx_widgets import _Anim, _fpal
 from .premium import mix
 from .theme import AL_R, rr
-from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language)
+from .tokens import MS_LARGE
 
 _EASE = QEasingCurve(QEasingCurve.Type.OutCubic)
 _SPRING = QEasingCurve(QEasingCurve.Type.OutCubic)

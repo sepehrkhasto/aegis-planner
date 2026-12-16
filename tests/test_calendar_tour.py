@@ -649,7 +649,7 @@ def test_first_run_starts_the_tour_and_an_update_shows_whatsnew(win, monkeypatch
     assert got == ["tour"]
 
 
-# ================================================== 1.5.0 basics: dropdowns, forms, themes, lazy pages, copy ====
+# ================================================== basics: dropdowns, forms, themes, lazy pages, copy ====
 import pathlib  # noqa: E402
 import time  # noqa: E402
 

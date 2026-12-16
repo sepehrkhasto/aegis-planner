@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Gold Black theme, cinematic sign-in, sounds (off by default), Focus mode, first-run tour."""
+"""Gold Black theme, animated sign-in, sounds (off by default), Focus mode, first-run tour."""
 import io
 import wave
 

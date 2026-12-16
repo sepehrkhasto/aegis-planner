@@ -312,7 +312,7 @@ def _current_mb() -> float | None:
 
 
 def test_memory_stays_flat_when_switching_pages(mw):
-    """Phase M: a long session of page switches must not keep growing. (The "1.8 GB" once seen in tools/bench.py was the
+    """A long session of page switches must not keep growing. (The "1.8 GB" once seen in tools/bench.py was the
     PEAK reading plus un-delivered deleteLater() calls of a harness without an event loop; this pins the real behaviour:
     current memory flat after warm-up, with the deferred deletes delivered like the real event loop does.)"""
     base_mb = _current_mb()

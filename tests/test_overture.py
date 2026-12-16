@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The cinematic opening (ui/overture.py): timeline, skipping, reduce-motion, pref and Settings switch."""
+"""The opening animation (ui/overture.py): timeline, skipping, reduce-motion, pref and Settings switch."""
 from __future__ import annotations
 
 import pytest
@@ -180,7 +180,7 @@ def test_pref_default_on_and_settings_switch_writes_it(win, qtbot):
     assert win.prefs.get("overture") is True
 
 
-# ---- 2.1.x: the luxury pass (camera, depth of field, themes, quality, soundtrack, sound pref) -----------------------
+# ---- opening: camera, depth of field, themes, quality, soundtrack, sound pref -----------------------
 
 def test_film_wears_every_theme_and_stays_dark(ov):
     from aegis_desktop.ui import theme
@@ -245,7 +245,7 @@ def test_sound_pref_defaults_on_and_has_a_settings_switch(win):
     assert win.prefs.get("overture_sound") is False
 
 
-# ---- 2.2.0: seal ring, sunset theme, staggered rows --------------------------------------------------------------------
+# ---- seal ring, sunset theme, staggered rows --------------------------------------------------------------------
 
 def test_sun_times_are_sane_for_tehran_across_the_year():
     import datetime as dt

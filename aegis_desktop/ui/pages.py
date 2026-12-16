@@ -38,7 +38,7 @@ from .system import BAR_H, ChipCombo, ChipToggle, ChoiceTabs, ColHead, page_head
 from .theme import AL_R, PALETTES
 from .theme import rr as _rad
 from .widgets import button, label, one_accent
-from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language)
+from .tokens import MS_MICRO
 
 UR = Qt.ItemDataRole.UserRole
 

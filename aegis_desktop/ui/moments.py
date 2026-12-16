@@ -329,7 +329,7 @@ class _Glow(_Overlay):
 
 
 def celebrate(card: QWidget, color: str | None = None) -> None:
-    """A quiet glow in the theme's accent around ``card`` (no confetti - luxury is restraint)."""
+    """A quiet glow in the theme's accent around ``card`` (no confetti, only a quiet glow)."""
     if not MOTION[0] or not card.isVisible():
         return
     _Glow(card, color or _fpal(card)["accent2"]).run()

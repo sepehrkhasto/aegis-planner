@@ -66,7 +66,7 @@ set QT_QPA_PLATFORM=offscreen      # PowerShell: $env:QT_QPA_PLATFORM="offscreen
 python -m pytest tests -q
 ```
 
-The suite has 1,122 test cases. It covers the vault format and cryptography, the Argon2id conversion, key rotation, corrupted and hostile vault files, the Jalali calendar, recurrence, and the GUI pages. Every GUI test creates a real vault, so a full run takes several minutes. The scripts in `tools/` add a randomized GUI stress test, a memory-leak check and a benchmark.
+The suite has 1,121 test cases. It covers the vault format and cryptography, the Argon2id conversion, key rotation, corrupted and hostile vault files, the Jalali calendar, recurrence, and the GUI pages. Every GUI test creates a real vault, so a full run takes several minutes. The scripts in `tools/` add a randomized GUI stress test, a memory-leak check and a benchmark.
 
 ## Project layout
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-import datetime as dt, json, os, subprocess, shutil, textwrap
+import datetime as dt, json
 from pathlib import Path
 import pytest
 from aegis_desktop.core import jalali, logic
@@ -133,45 +133,6 @@ def test_ics_and_md(st):
     ics = logic.export_ics(st.vault)
     assert "BEGIN:VEVENT" in ics and "DTSTART:" in ics and "\\," in ics
     assert "## بدون عنوان" in logic.notes_to_markdown([logic.new_note("", "x")])
-
-# ---- interoperability with the web edition's crypto.js (optional: set AEGIS_WEB_CRYPTO_JS; needs Node) ----
-NODE = shutil.which("node")
-WEB = Path(os.environ.get("AEGIS_WEB_CRYPTO_JS", "web-crypto.js"))
-
-@pytest.mark.skipif(not (NODE and WEB.exists()), reason="Node or the web crypto.js (AEGIS_WEB_CRYPTO_JS) is unavailable")
-def test_interop_with_web_crypto_js(tmp_path):
-    js = tmp_path / "t.js"
-    js.write_text(textwrap.dedent(f"""
-        global.window = global; const fs = require('fs');
-        eval(fs.readFileSync({json.dumps(str(WEB))}, 'utf8'));
-        (async () => {{
-          const C = window.ZKCrypto;
-          const km = await C.createKeyMaterial('{PW}');
-          const enc = await C.encryptVault(km.dek, {{version:1, tasks:[{{id:'w1', title:'from-web'}}], notes:[]}});
-          fs.writeFileSync({json.dumps(str(tmp_path / 'web.json'))}, JSON.stringify({{format:'securevault1', ...km.meta, ...enc}}));
-          // now read the file produced by PYTHON
-          const b = JSON.parse(fs.readFileSync({json.dumps(str(tmp_path / 'py.json'))}, 'utf8'));
-          const u = await C.unlock('{PW}', b);
-          const v = await C.decryptVault(u.dek, b.ciphertextIv, b.ciphertext);
-          fs.writeFileSync({json.dumps(str(tmp_path / 'py_read_by_web.txt'))}, v.tasks[0].title);
-          const rk = fs.readFileSync({json.dumps(str(tmp_path / 'rk.txt'))}, 'utf8').trim();
-          const rec = JSON.parse(fs.readFileSync({json.dumps(str(tmp_path / 'rec.json'))}, 'utf8'));
-          const dekRaw = await C.unwrapWithRecovery(rk, rec);
-          fs.writeFileSync({json.dumps(str(tmp_path / 'rec_ok.txt'))}, Buffer.from(dekRaw).equals(Buffer.from(u.dekRaw)) ? 'same' : 'diff');
-        }})().catch(e => {{ console.error(e); process.exit(1); }});
-    """))
-    s = VaultStore(tmp_path / "v"); s.create(PW)
-    s.vault["tasks"].append(logic.new_task("from-python")); s.save()
-    key = s.setup_recovery()
-    bundle = json.loads(s.export_bundle(tmp_path / "e.aegis").read_text(encoding="utf-8"))
-    (tmp_path / "py.json").write_text(json.dumps(bundle)); (tmp_path / "rk.txt").write_text(key)
-    (tmp_path / "rec.json").write_text(json.dumps(bundle["recovery"]))
-    r = subprocess.run([NODE, str(js)], capture_output=True, text=True); assert r.returncode == 0, r.stderr
-    assert (tmp_path / "py_read_by_web.txt").read_text() == "from-python"   # web opens Python's file
-    assert (tmp_path / "rec_ok.txt").read_text() == "same"                  # web's recovery unwrap == our DEK
-    web = json.loads((tmp_path / "web.json").read_text())                   # Python opens web's file
-    v, _ = VaultStore.decrypt_bundle(web, PW)
-    assert v["tasks"][0]["title"] == "from-web"
 
 
 # ---------------------------------------------------------------- backups ---

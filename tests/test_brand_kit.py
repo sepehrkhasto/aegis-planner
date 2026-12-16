@@ -140,7 +140,7 @@ def test_splash_and_lockup_widgets(qtbot, qapp):
 def test_old_default_themes_migrate_once_to_noir(win, tmp_path):
     p = tmp_path / "p.json"
     win.prefs_path = p
-    for old in ("aegis", "goldblack", "graphite", "obsidian", "noir-rose", "contrast"):      # themes removed in 2.1
+    for old in ("aegis", "goldblack", "graphite", "obsidian", "noir-rose", "contrast"):      # removed themes
         p.write_text(json.dumps({"palette": old}), encoding="utf-8")
         got = win._load_prefs()
         assert got["palette"] == "noir" and got["brand_theme_v"] == 2

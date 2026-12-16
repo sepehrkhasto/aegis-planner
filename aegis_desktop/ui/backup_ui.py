@@ -168,7 +168,7 @@ class SettingRow(QWidget):
 
 
 class Section(QFrame):
-    """A premium settings card: icon + title + subtitle header, then rows separated by hairlines."""
+    """A settings card: icon + title + subtitle header, then rows separated by hairlines."""
 
     def __init__(self, icon: str, title: str, subtitle: str = "", theme_of=None):
         super().__init__()

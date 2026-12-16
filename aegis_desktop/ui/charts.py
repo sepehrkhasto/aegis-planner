@@ -14,7 +14,7 @@ from ..core.jalali import fa
 from .theme import AL_L, AL_R
 from .theme import rr as _rad
 from .theme import PALETTES
-from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language)
+from .tokens import MS_MICRO
 
 CHART = ["#6a7c9f", "#9fadc7", "#61667d", "#799db1", "#4a5d80", "#99b6b2"]   # Falcon monochrome blue-gray
 

@@ -225,7 +225,7 @@ def test_page_editor_calendar_defaults(win, qtbot):
     assert t["title"] == "با تاریخ" and t.get("due")
 
 
-# ---------------------------------------------------------------- Settings: Help + live preview (2.5)
+# ---------------------------------------------------------------- Settings: Help + live preview
 def _settings(win):
     setup_vault(win)
     win.show_page("settings")
@@ -287,7 +287,7 @@ def test_appearance_live_preview_follows_controls(win, qtbot):
     assert not st.preview.grab().isNull()
 
 
-# ---------------------------------------------------------------- date popover, steppers, nav pill, goals tabs (2.5)
+# ---------------------------------------------------------------- date popover, steppers, nav pill, goals tabs
 def test_date_edit_keeps_value_and_opens_calendar(qtbot):
     from aegis_desktop.ui.widgets import JalaliDateEdit
     e = JalaliDateEdit(True, {"jy": 1405, "jm": 7, "jd": 10})

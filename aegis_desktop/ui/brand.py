@@ -625,7 +625,7 @@ def paint_empty_art(p: QPainter, cx: float, cy: float, pal: dict, icon: str, siz
         return False
     p.save()
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    a, a2, line = QColor(pal["accent"]), QColor(pal.get("accent2", pal["accent"])), QColor(pal["line"])
+    a2, line = QColor(pal.get("accent2", pal["accent"])), QColor(pal["line"])
     s = size
     tx, ty = tilt
     oy = cy - s / 2 - s * 0.02

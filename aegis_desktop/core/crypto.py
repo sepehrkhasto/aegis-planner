@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Zero-knowledge primitives, byte-compatible with the Aegis web app (crypto.js).
+"""Cryptographic primitives for the vault: key derivation, key wrapping and AES-256-GCM encryption.
 
 Key hierarchy:
     master password --Argon2id (64 MiB, t=3, p=4)--> KEK  (never stored)
@@ -10,9 +10,7 @@ Since 3.2 new key envelopes use Argon2id (RFC 9106, memory-hard: a GPU or ASIC g
 Envelopes made by earlier versions say ``PBKDF2-SHA256`` and still open; the store re-wraps them with Argon2id
 on the first successful unlock. Only the small key envelope changes: the data key and the ciphertext stay the same.
 
-All binary values are base64 strings and AES-GCM output is ``ciphertext||tag`` exactly like WebCrypto. A
-``securevault1`` bundle whose envelope is PBKDF2 still opens in the Aegis web app (crypto.js); an Argon2id one
-needs an app that knows Argon2id.
+All binary values are base64 strings and AES-GCM output is ``ciphertext||tag``, the layout WebCrypto uses.
 """
 from __future__ import annotations
 
@@ -256,7 +254,7 @@ def decrypt_vault(dek: bytes, iv_b64: str, ct_b64: str) -> dict:
     return json.loads(_decrypt(dek, iv_b64, ct_b64).decode("utf-8"))
 
 
-# ---- recovery key (Crockford base32, same alphabet/format as the web app) ----
+# ---- recovery key (Crockford base32) ----
 _B32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 
 

@@ -18,7 +18,7 @@ from .fx_widgets import _fpal
 from .parallax import Follower
 from .premium import BrandMark, mix
 from .theme import rr
-from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language)
+from .tokens import MS_PANEL
 
 
 class GlowMark(QWidget):

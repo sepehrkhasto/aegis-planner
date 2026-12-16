@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Domain logic over the vault dict (tasks, habits, goals, notes, reports).
 
-Pure functions - no Qt, no I/O - so they are unit-testable headless. Data shapes
-match the web app exactly so vaults round-trip between both apps.
+Pure functions - no Qt, no I/O - so they are unit-testable headless.
 """
 from __future__ import annotations
 

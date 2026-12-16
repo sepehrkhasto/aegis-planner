@@ -15,7 +15,7 @@ from PyQt6.QtWidgets import QApplication, QWidget
 from .anim import MOTION
 from .fx_widgets import _fpal
 from .theme import rr
-from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language)
+from .tokens import MS_PANEL
 
 MIN_MS = 520            # shown at least this long (the page crossfade uncovers it first), so it reads as a deliberate reveal
 SWEEP_MS = 1300

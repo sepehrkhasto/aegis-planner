@@ -769,7 +769,7 @@ def test_backup_browser_pagination(win, tmp_path):
 def test_brand_themes_and_theme_dots(win, qtbot):
     from PyQt6.QtTest import QTest
     assert theme.THEME_DOTS == ["noir", "ivory", "aegis-light"] and theme.THEME_ORDER[0] == "noir" and theme.DEFAULT_THEME == "noir"
-    # 2.12 redesign: Noir's surfaces were lifted into an even ladder
+    # Noir's surfaces were lifted into an even ladder
     assert theme.THEMES["noir"]["pal"]["accent"] == "#dfe2e8" and theme.THEMES["noir"]["pal"]["bg"] == "#0a0a0c"
     pal = theme.THEMES["noir"]["pal"]
     from aegis_desktop.ui.themes_data import _lum

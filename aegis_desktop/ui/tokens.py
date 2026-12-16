@@ -19,7 +19,7 @@ TYPE = {
     "display": 30.0,     # Today's date: the one typographic moment of the app
 }
 
-# Real static weights of Vazirmatn (assets/fonts/Vazirmatn-<w>.ttf). Restraint reads as luxury: regular text stays 400, small
+# Real static weights of Vazirmatn (assets/fonts/Vazirmatn-<w>.ttf). Regular weights keep the text calm: regular text stays 400, small
 # labels and row titles step up to 500, headings to 600, and 700 is kept for the few things that must shout (a primary number).
 WEIGHT = {"light": 300, "body": 400, "label": 500, "title": 600, "strong": 700}
 

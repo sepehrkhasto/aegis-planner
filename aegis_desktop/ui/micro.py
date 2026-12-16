@@ -21,7 +21,7 @@ from PyQt6.QtWidgets import (QAbstractSpinBox, QComboBox, QFrame, QGraphicsEffec
 from .anim import MOTION
 from .fx_widgets import _fpal
 from .theme import rr
-from .tokens import MS_LARGE, MS_MICRO, MS_PANEL  # noqa: F401  (motion language)
+from .tokens import MS_LARGE, MS_PANEL
 
 # ================================================================== press ===
 _DOWN = 0.98
